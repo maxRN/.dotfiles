@@ -116,11 +116,50 @@ let
     text = builtins.readFile ../../modules/sign-app.sh;
   };
 
+  # Plugins from the official repo (https://repo.jellyfin.org/files/plugin/manifest.json;
+  # pick the version whose targetAbi matches the server's major version).
+  # Jellyfin rewrites meta.json at runtime, so each plugin is copied into
+  # plugins/<name>_<version> rather than symlinked. Their settings (e.g.
+  # OpenSubtitles credentials) stay in the web UI, under plugins/configurations.
+  plugins = {
+    "Open Subtitles" = {
+      version = "25.0.0.0";
+      src = pkgs.fetchzip {
+        url = "https://repo.jellyfin.org/files/plugin/open-subtitles/open-subtitles_25.0.0.0.zip";
+        hash = "sha256-If7p65jk2tbRJsKBSKJFrnW8/++MaDcRK0azfc8gco0=";
+        stripRoot = false;
+      };
+    };
+  };
+
+  # Installs each plugin unless that exact store path is already in place,
+  # removes other versions of it (catalog updates, old pins), and turns off
+  # Jellyfin's own auto-update for it so nix stays the source of truth.
+  # Plugins installed through the web UI are left alone.
+  installPlugins = lib.concatStrings (
+    lib.mapAttrsToList (name: p: ''
+      dest="$plugins/${name}_${p.version}"
+      if [ "$(cat "$dest/.nix-source" 2>/dev/null)" != "${p.src}" ]; then
+        rm -rf "$dest"
+        cp -R "${p.src}" "$dest"
+        chmod -R u+w "$dest"
+        ${lib.getExe pkgs.jq} '.autoUpdate = false' "${p.src}/meta.json" > "$dest/meta.json"
+        echo "${p.src}" > "$dest/.nix-source"
+        echo "jellyfin-start: installed plugin ${name} ${p.version}"
+      fi
+      for old in "$plugins/${name}"_*; do
+        [ "$old" = "$dest" ] || [ ! -d "$old" ] || { rm -rf "$old"; echo "jellyfin-start: removed $old"; }
+      done
+    '') plugins
+  );
+
   start = pkgs.writeShellScript "jellyfin-start" ''
     # Blocks until the HDD is mounted (also when it's unplugged at boot).
     /bin/wait4path ${volume}
     mkdir -p ${mediaRoot}/movies ${mediaRoot}/shows ${mediaRoot}/music \
-      "${stateDir}/config" "${cacheDir}" "${logDir}"
+      "${stateDir}/config" "${stateDir}/plugins" "${cacheDir}" "${logDir}"
+    plugins="${stateDir}/plugins"
+    ${installPlugins}
     exec ${jellyfin}/bin/jellyfin \
       --datadir "${stateDir}" \
       --configdir "${stateDir}/config" \
