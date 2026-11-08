@@ -5,6 +5,7 @@ in
   imports = [
     ../../modules/darwin-common.nix
     ./homebrew.nix
+    ./jellyfin.nix
     ../../modules/linux-builder.nix
     ../../modules/server.nix
   ];

@@ -10,7 +10,7 @@ let
 
   # Tahoe no longer reliably exposes plain executables in the Input Monitoring
   # picker. Package kanata as an app so macOS can attach TCC permission to it.
-  # Activation copies it here and signs it, see ./sign-app.sh.
+  # Activation copies it here and signs it, see ../sign-app.sh.
   kanataAppPath = "/Applications/Kanata.app";
   kanataAppExecutable = "${kanataAppPath}/Contents/MacOS/kanata";
 
@@ -38,7 +38,7 @@ let
   signApp = pkgs.writeShellApplication {
     name = "kanata-sign-app";
     runtimeInputs = [ pkgs.openssl ];
-    text = builtins.readFile ./sign-app.sh;
+    text = builtins.readFile ../sign-app.sh;
   };
 
   upstreamDoc =
@@ -196,7 +196,7 @@ in
     environment.systemPackages = [ cfg.package ];
 
     system.activationScripts.extraActivation.text = lib.mkAfter ''
-      ${lib.getExe signApp} ${kanataApp}/Applications/Kanata.app ${lib.escapeShellArg kanataAppPath} /var/lib/kanata-codesign
+      ${lib.getExe signApp} ${kanataApp}/Applications/Kanata.app ${lib.escapeShellArg kanataAppPath} /var/lib/kanata-codesign org.nixos.kanata kanata-codesign
     '';
 
     warnings =

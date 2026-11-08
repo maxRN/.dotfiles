@@ -1,18 +1,20 @@
-# Usage: kanata-sign-app <source.app> <dest.app> <state-dir>
+# Usage: sign-app <source.app> <dest.app> <state-dir> <bundle-identifier> <cert-common-name>
 #
 # Copies the app bundle out of the Nix store and signs it with a per-machine
 # self-signed certificate. TCC pins an ad-hoc signed app to its exact binary
-# hash, so every kanata update dropped the Input Monitoring grant. A
+# hash, so every update dropped its grants (kanata: Input Monitoring). A
 # certificate-based signature keeps the designated requirement stable.
 
 src=$1
 dest=$2
 state=$3
+identifier=$4
+common_name=$5
+name=$(basename "$dest" .app)
 
 keychain="$state/codesign.keychain-db"
 password_file="$state/keychain-password"
 stamp="$state/signed-from"
-common_name="kanata-codesign"
 
 cert_hash() {
   /usr/bin/security find-certificate -c "$common_name" -Z "$keychain" 2>/dev/null |
@@ -22,7 +24,7 @@ cert_hash() {
 install -d -m 700 "$state"
 
 if [[ ! -f "$password_file" || -z "$(cert_hash)" ]]; then
-  echo "kanata: creating code signing certificate in $keychain" >&2
+  echo "$name: creating code signing certificate in $keychain" >&2
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT
   rm -f "$keychain"
@@ -43,7 +45,7 @@ if [[ ! -f "$password_file" || -z "$(cert_hash)" ]]; then
 fi
 
 hash=$(cert_hash)
-requirement="identifier \"org.nixos.kanata\" and certificate leaf = H\"$hash\""
+requirement="identifier \"$identifier\" and certificate leaf = H\"$hash\""
 
 if [[ "$(cat "$stamp" 2>/dev/null)" == "$src" ]] &&
   /usr/bin/codesign --verify --strict -R="$requirement" "$dest" 2>/dev/null; then
@@ -60,4 +62,4 @@ chmod -R u+w "$staging"
 rm -rf "$dest"
 mv "$staging" "$dest"
 printf '%s\n' "$src" >"$stamp"
-echo "kanata: signed $dest" >&2
+echo "$name: signed $dest" >&2
