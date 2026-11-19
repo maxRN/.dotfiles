@@ -1,7 +1,5 @@
 ---@diagnostic disable: undefined-global
 
-local home = os.getenv("HOME")
-
 rex.bind("ctrl+a>c", "client.tab.new")
 rex.bind("ctrl+a>n", "client.tab.next")
 rex.bind("ctrl+a>p", "client.tab.previous")
@@ -49,49 +47,5 @@ rex.action {
 }
 
 rex.bind("ctrl+a>f", "sessionizer")
-
-local function claude_project(name, title, repository)
-    rex.action {
-        name        = name .. "_claude",
-        title       = "Open " .. title .. " with Claude",
-        description = "Create a new session in ~/work/" .. repository .. " running Claude.",
-        run         = function()
-            local created, err = rex.call("session.create", {
-                initial_windows = {
-                    {
-                        layout = rex.layout.block {
-                            flavor = "com.superlogical.terminal.shell",
-                            options = {
-                                cwd = home .. "/work/" .. repository,
-                                command = { "claude" },
-                            },
-                        },
-                    },
-                },
-            })
-            if created == nil then error(err, 0) end
-            rex.client.queue("session.select", { session_id = created.session_id })
-            return created
-        end,
-    }
-end
-
--- These project checkouts are local to shredder; hide their actions elsewhere.
--- Check for the checkout on disk instead of running `hostname`: spawning a
--- process at config load has wedged the server (and every `ps`) on shredder.
-local function checkout_exists(repository)
-    local f = io.open(home .. "/work/" .. repository, "r")
-    if f then f:close() return true end
-    return false
-end
-
-for _, p in ipairs({
-    { "backoffice", "Backoffice", "zcontrol-backoffice" },
-    { "data_platform", "Data Platform", "zcontrol-data-platform" },
-    { "mobile", "Mobile", "zcontrol-mobile" },
-    { "zcontrol_backend", "zControl Backend", "zcontrol-backend" },
-}) do
-    if checkout_exists(p[3]) then claude_project(p[1], p[2], p[3]) end
-end
 
 require("maestro")
