@@ -77,7 +77,7 @@
         end
 
         if [ -n "$SSH_AGENT_PID" ]
-            ps -ef | grep $SSH_AGENT_PID | grep ssh-agent > /dev/null
+            test -n "$SSH_AGENT_PID"; and kill -0 $SSH_AGENT_PID 2>/dev/null
             if [ $status -eq 0 ]
                 test_identities
             end
@@ -85,7 +85,7 @@
             if [ -f $SSH_ENV ]
                 . $SSH_ENV > /dev/null
             end
-            ps -ef | grep $SSH_AGENT_PID | grep -v grep | grep ssh-agent > /dev/null
+            test -n "$SSH_AGENT_PID"; and kill -0 $SSH_AGENT_PID 2>/dev/null
             if [ $status -eq 0 ]
                 test_identities
             else

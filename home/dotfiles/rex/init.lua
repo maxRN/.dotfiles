@@ -77,12 +77,21 @@ local function claude_project(name, title, repository)
 end
 
 -- These project checkouts are local to shredder; hide their actions elsewhere.
-local hostname = rex.exec({ "hostname", "-s" }, { timeout = 2 })
-if hostname and hostname.ok and hostname.stdout:match("^%s*(.-)%s*$") == "shredder" then
-    claude_project("backoffice", "Backoffice", "zcontrol-backoffice")
-    claude_project("data_platform", "Data Platform", "zcontrol-data-platform")
-    claude_project("mobile", "Mobile", "zcontrol-mobile")
-    claude_project("zcontrol_backend", "zControl Backend", "zcontrol-backend")
+-- Check for the checkout on disk instead of running `hostname`: spawning a
+-- process at config load has wedged the server (and every `ps`) on shredder.
+local function checkout_exists(repository)
+    local f = io.open(home .. "/work/" .. repository, "r")
+    if f then f:close() return true end
+    return false
+end
+
+for _, p in ipairs({
+    { "backoffice", "Backoffice", "zcontrol-backoffice" },
+    { "data_platform", "Data Platform", "zcontrol-data-platform" },
+    { "mobile", "Mobile", "zcontrol-mobile" },
+    { "zcontrol_backend", "zControl Backend", "zcontrol-backend" },
+}) do
+    if checkout_exists(p[3]) then claude_project(p[1], p[2], p[3]) end
 end
 
 require("maestro")
