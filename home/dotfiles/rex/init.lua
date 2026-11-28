@@ -24,28 +24,78 @@ rex.bind("ctrl+a>h", "pane.focus.left")
 rex.bind("ctrl+a>l", "pane.focus.right")
 
 rex.action {
-    name        = "sessionizer",
+    name        = "sessionizerrex",
     title       = "Open Sessionizer",
     description = "Pick a project in a floating pane and switch to its session.",
     run         = function(ctx)
-        -- rex-sessionizer switches the app in REX_CLIENT, the one that ran this.
-        local command = { "rex-sessionizer" }
-        if ctx.client_id ~= nil then
-            command = { "env", "REX_CLIENT=" .. ctx.client_id, "rex-sessionizer" }
-        end
-        local layer, err = rex.session.new_layer {
-            bounds = { 0.15, 0.15, 0.7, 0.7 },
-            focus  = true,
-            layout = rex.layout.block {
-                flavor  = "com.superlogical.terminal.shell",
-                options = { command = command },
+        local items = {
+            {
+                id = "/Users/maxrn/work/zcontrol-mobile",
+                title = "zcontrol",
+                subtitle = "~/work/zcontrol-mobile",
+                icon = "folder"
             },
+            {
+                id = "/Users/maxrn/work/zcontrol-data-platform/",
+                title = "data-platform",
+                subtitle = "~/work/zcontrol-data-platform/",
+                icon = "folder"
+            },
+            {
+                id = "/Users/maxrn/work/zcontrol-backoffice/",
+                title = "backoffice",
+                subtitle = "~/work/zcontrol-backoffice/",
+                icon = "folder"
+            }
         }
-        if err ~= nil then error(err, 0) end
-        return layer
-    end,
+        local dir = rex.ui.pick {
+            title = "Open project",
+            placeholder = "Filter projects",
+            items = items }
+        if dir == nil then return end
+
+        local entry = nil
+        for _, value in ipairs(items) do
+            if value.id == dir then
+                entry = value
+            end
+        end
+        if entry == nil then return end
+
+        local sessions_resp = rex.call("session.list")
+        for _, value in ipairs(sessions_resp.sessions) do
+            if value.label == entry.title then
+                rex.client.queue("session.select", { session_id = value.session_id })
+                return
+            end
+        end
+
+        local new_session = rex.call("session.create", {
+            label = entry.title,
+            initial_windows = {
+                {
+                    layout = {
+                        block = {
+                            flavor = "com.superlogical.terminal.shell",
+                            options = {
+                                cwd = entry.id
+                            }
+
+                        }
+                    }
+                }
+            }
+        })
+        rex.client.queue("session.select", { session_id = new_session.session_id })
+    end
 }
 
-rex.bind("ctrl+a>f", "sessionizer")
+rex.bind("ctrl+a>f", "sessionizerrex")
 
 require("maestro")
+
+require("jira_worktrees")
+
+require("slim_iphone")
+
+require("android_device")
