@@ -1,5 +1,7 @@
 ---get rid of undefined "vim" global warning
 ---@diagnostic disable: undefined-global
+require("rex_resume")
+
 vim.api.nvim_create_autocmd("PackChanged", {
     pattern = "fff",
     callback = function(ev)

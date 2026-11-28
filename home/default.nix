@@ -68,7 +68,6 @@ in
     ++ unstable
     ++ [ neovim-nightly-overlay.packages.${pkgs.stdenv.hostPlatform.system}.default ]
     ++ [
-      localPkgs.pi
       localPkgs.secretive
       (pkgs.writeShellApplication {
         name = "tmux-sessionizer";
