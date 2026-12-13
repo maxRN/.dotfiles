@@ -30,6 +30,7 @@ in
     let
       unstable = with pkgs-unstable; [
         bun
+        opencode
       ];
       stable = with pkgs; [
         # programming langs

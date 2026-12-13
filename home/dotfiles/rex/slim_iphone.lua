@@ -94,8 +94,12 @@ local function open_browser(ctx)
                     block_id = block.block_id,
                 }
                 if not focused then error(focus_error, 0) end
-                return { block_id = block.block_id, reused = true, metro_port = server and server.port,
-                    bundle = opened and opened.status or "No Metro server in this Rex session." }
+                return {
+                    block_id = block.block_id,
+                    reused = true,
+                    metro_port = server and server.port,
+                    bundle = opened and opened.status or "No Metro server in this Rex session."
+                }
             end
         end
     end
@@ -123,20 +127,17 @@ local function open_browser(ctx)
         },
     }
     if not pane then error(split_error, 0) end
-    return { block_id = pane.block_ids[1], reused = false, metro_port = server and server.port,
-        bundle = bundle and "Opening when the phone is ready." or "No Metro server in this Rex session." }
+    return {
+        block_id = pane.block_ids[1],
+        reused = false,
+        metro_port = server and server.port,
+        bundle = bundle and "Opening when the phone is ready." or "No Metro server in this Rex session."
+    }
 end
 
 rex.action {
-    name = "slim_iphone",
-    title = "Open Slim iPhone 17",
-    description = "Open the interactive Serve Sim preview and load a Metro bundle from this Rex session.",
-    run = open_browser,
-}
-
-rex.action {
     name = "slim_iphone_browser",
-    title = "Open Slim iPhone 17 in Terminal Browser",
+    title = "Open Slim iPhone 17",
     description = "Open the interactive Serve Sim preview and load a Metro bundle from this Rex session.",
     run = open_browser,
 }

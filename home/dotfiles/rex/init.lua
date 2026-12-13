@@ -96,8 +96,12 @@ require("maestro")
 
 require("jira_worktrees")
 
+require("deploy_data_platform")
+
 require("slim_iphone")
 
 require("android_device")
 
 require("program_resume")
+
+require("pr_review")
