@@ -9,6 +9,7 @@
     ../../home/darwin.nix
     ./ssh.nix
     ./hledger.nix
+    ./media-backup.nix
   ];
 
   home.packages =
