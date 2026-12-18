@@ -8,6 +8,18 @@ in
     ./homebrew.nix
   ];
 
+  services.aerospace.settings.mode.main.binding.cmd-space =
+    "exec-and-forget ~/.local/bin/quicklaunch";
+
+  system.defaults.CustomUserPreferences."com.apple.symbolichotkeys".AppleSymbolicHotKeys = {
+    "64".enabled = false;
+    "65".enabled = false;
+  };
+
+  system.activationScripts.postActivation.text = ''
+    /usr/bin/mdutil -d / /System/Volumes/Data /System/Volumes/Preboot
+  '';
+
   launchd.user.agents.turn-night-shift-on = {
     serviceConfig = {
       Label = "org.nixos.turn-night-shift-on";

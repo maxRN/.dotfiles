@@ -5,5 +5,6 @@
   paper-mono-slashed-zero = pkgs.callPackage ./paper-mono { slashedZero = true; };
 }
 // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isDarwin {
+  aerospace = pkgs.callPackage ./aerospace { };
   secretive = pkgs.callPackage ./secretive { };
 }
