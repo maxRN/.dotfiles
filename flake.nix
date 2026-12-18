@@ -7,6 +7,10 @@
     # build and test gates, so its packages are more likely to be cached.
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
     pkgs-unstable.url = "github:nixos/nixpkgs/nixpkgs-unstable";
+    quicklaunch = {
+      url = "github:maxRN/quicklaunch";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
     nix-darwin = {
       url = "github:LnL7/nix-darwin/nix-darwin-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -29,6 +33,7 @@
     {
       self,
       nix-darwin,
+      quicklaunch,
       nixpkgs,
       pkgs-unstable,
       home-manager,
@@ -98,6 +103,7 @@
 
         shredder = mkDarwin {
           hostModule = ./hosts/shredder;
+          extraModules = [ quicklaunch.darwinModules.default ];
           homeModule = ./hosts/shredder/home-manager.nix;
           unstableUnfree = [
             "ffmpeg-full"

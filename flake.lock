@@ -133,6 +133,26 @@
         "type": "github"
       }
     },
+    "quicklaunch": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1797603239,
+        "narHash": "sha256-P1qZEBgPXkkBFs72LVbgOSyq4Mcgd9DUxxT1UveQ81c=",
+        "owner": "maxRN",
+        "repo": "quicklaunch",
+        "rev": "d892159615f8673af20da81374e4a52f40fd4a1e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "maxRN",
+        "repo": "quicklaunch",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
         "home-manager": "home-manager",
@@ -140,6 +160,7 @@
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs",
         "pkgs-unstable": "pkgs-unstable",
+        "quicklaunch": "quicklaunch",
         "sops-nix": "sops-nix"
       }
     },

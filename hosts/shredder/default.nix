@@ -1,4 +1,9 @@
-{ pkgs-unstable, ... }:
+{
+  config,
+  lib,
+  pkgs-unstable,
+  ...
+}:
 let
   hostname = "shredder";
 in
@@ -8,8 +13,9 @@ in
     ./homebrew.nix
   ];
 
+  services.quicklaunch.enable = true;
   services.aerospace.settings.mode.main.binding.cmd-space =
-    "exec-and-forget ~/.local/bin/quicklaunch";
+    "exec-and-forget ${lib.getExe config.services.quicklaunch.package}";
 
   system.defaults.CustomUserPreferences."com.apple.symbolichotkeys".AppleSymbolicHotKeys = {
     "64".enabled = false;
