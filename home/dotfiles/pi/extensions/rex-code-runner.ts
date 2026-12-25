@@ -6,7 +6,9 @@ const modes = ["float", "right", "below", "left", "above", "tab"] as const;
 type Mode = (typeof modes)[number];
 type Snippet = { shell: string; code: string; mode: Mode };
 type Target = { session_id: string; window_id: string; block_id: string };
-const scheme = "pi-rex-run:";
+// Pi 1.11 drops custom schemes from Markdown. Intercept this reserved URL
+// in fullscreen before browser dispatch; only an opaque action ID goes in it.
+const actionPrefix = "https://pi-rex-run.invalid/#";
 const shells: Record<string, string> = { shell: "sh", sh: "sh", bash: "bash", zsh: "zsh", fish: "fish" };
 const isMode = (value: string): value is Mode => modes.some((mode) => mode === value);
 const outputCommand = /(?:^|&&|\|\||;)\s*(?:[\w]+=[^\s]+\s+)*(?:(?:bun|npm|pnpm|yarn|cargo|go|make)\s+(?:run\s+)?(?:test(?::[\w-]+)?|typecheck|lint|check|build|watch|dev|start|serve)\b|(?:pytest|jest|vitest|tsc|tail\s+-f)\b)/m;
@@ -88,7 +90,7 @@ export default function rexCodeRunner(pi: ExtensionAPI) {
       const original = screen.openUrl;
       if (typeof original === "function") {
         const open = (url: string) => {
-          if (!url.startsWith(scheme)) return original.call(screen, url);
+          if (!url.startsWith(actionPrefix)) return original.call(screen, url);
           const snippet = actions.get(url);
           if (snippet) void launch(ctx, snippet);
         };
@@ -124,7 +126,7 @@ export default function rexCodeRunner(pi: ExtensionAPI) {
       const key = JSON.stringify(snippet);
       let url = urls.get(key);
       if (!url) {
-        url = `${scheme}${randomUUID()}`;
+        url = `${actionPrefix}${randomUUID()}`;
         urls.set(key, url);
         actions.set(url, snippet);
       }
