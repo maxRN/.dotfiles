@@ -105,3 +105,15 @@ require("android_device")
 require("program_resume")
 
 require("pr_review")
+
+local home = os.getenv("HOME")
+rex.plugin {
+    name = "browser",
+    command = {
+        "/Applications/Rex.app/Contents/Helpers/Rex Server.rex/Contents/MacOS/rex",
+        "__internal", "lua-plugin",
+        "--root=" .. home .. "/.config/rex",
+        "--file=" .. home .. "/.config/rex/browser.lua",
+        "--endpoint=unix://" .. home .. "/Library/Application%20Support/rex/server.sock"
+    }
+}
