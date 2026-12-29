@@ -30,6 +30,7 @@ in
     let
       unstable = with pkgs-unstable; [
         bun
+        opencode
       ];
       stable = with pkgs; [
         # programming langs
@@ -123,6 +124,7 @@ in
     ".config/fish/themes".source = l "dotfiles/fish/themes";
     ".config/fish/functions/fish_prompt.fish".source = l "dotfiles/fish/functions/fish_prompt.fish";
     ".pi/agent/keybindings.json".source = l "dotfiles/pi/keybindings.json";
+    ".pi/agent/extensions".source = l "dotfiles/pi/extensions";
   };
 
   # TODO: Maybe this belongs to nix-darwin?

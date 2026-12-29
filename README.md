@@ -85,6 +85,23 @@ If launchd reports `Abort trap: 6` or the macOS logs contain
 - Setup 80% charge limit in settings.
 - Optionally install tailscale if needed
 
+## Pi extensions
+
+Home Manager symlinks Pi's keybindings and global extensions from
+[`home/dotfiles/pi`](home/dotfiles/pi). The extension files also contain the
+Pi event hooks. Pi's settings, credentials, and session data stay local.
+
+If migrating a machine with an existing `~/.pi/agent/extensions` directory,
+move it aside before switching so Home Manager can create the symlink:
+
+```sh
+backup=$(mktemp -d ~/.pi/agent/extensions-backup.XXXXXX) &&
+  mv ~/.pi/agent/extensions "$backup/extensions" &&
+  make switch
+```
+
+Run `/reload` in Pi to pick up the linked extensions.
+
 ## Config reference
 
 - Kanata: https://jtroo.github.io/config.html#tap-hold

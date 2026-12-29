@@ -1,6 +1,13 @@
+{ pkgs, ... }:
+let
+  localPkgs = import ../pkgs { inherit pkgs; };
+in
 {
   services.aerospace.enable = true;
+  services.aerospace.package = localPkgs.aerospace;
   services.aerospace.settings = {
+    config-version = 2;
+    persistent-workspaces = map toString (pkgs.lib.range 1 14);
     accordion-padding = 30;
     after-login-command = [ ];
     after-startup-command = [

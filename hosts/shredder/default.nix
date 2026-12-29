@@ -1,4 +1,9 @@
-{ pkgs-unstable, ... }:
+{
+  config,
+  lib,
+  pkgs-unstable,
+  ...
+}:
 let
   hostname = "shredder";
 in
@@ -7,6 +12,19 @@ in
     ../../modules/darwin-common.nix
     ./homebrew.nix
   ];
+
+  services.quicklaunch.enable = true;
+  services.aerospace.settings.mode.main.binding.cmd-space =
+    "exec-and-forget ${lib.getExe config.services.quicklaunch.package}";
+
+  system.defaults.CustomUserPreferences."com.apple.symbolichotkeys".AppleSymbolicHotKeys = {
+    "64".enabled = false;
+    "65".enabled = false;
+  };
+
+  system.activationScripts.postActivation.text = ''
+    /usr/bin/mdutil -d / /System/Volumes/Data /System/Volumes/Preboot
+  '';
 
   launchd.user.agents.turn-night-shift-on = {
     serviceConfig = {
