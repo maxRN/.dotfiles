@@ -1,6 +1,12 @@
 {
   programs.ssh = {
     enable = true;
+    # Use GitHub's SSH endpoint on 443 to avoid UniFi's outbound SSH scan rule.
+    settings."github.com" = {
+      HostName = "ssh.github.com";
+      Port = 443;
+      User = "git";
+    };
     settings."*" = {
       ForwardAgent = false;
       AddKeysToAgent = "no";
