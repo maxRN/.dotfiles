@@ -42,6 +42,25 @@
         "type": "github"
       }
     },
+    "monitoring": {
+      "inputs": {
+        "nixpkgs": "nixpkgs"
+      },
+      "locked": {
+        "lastModified": 1798566587,
+        "narHash": "sha256-bLkDHzTJr0B2yGDfwJRae6kkHbN4LX9xfktzkXRIbhE=",
+        "ref": "main",
+        "rev": "bf3db48748b4504726be162414c33ef80ffd0081",
+        "revCount": 3,
+        "type": "git",
+        "url": "ssh://git@github.com/maxRN/homelab-monitoring.git"
+      },
+      "original": {
+        "ref": "main",
+        "type": "git",
+        "url": "ssh://git@github.com/maxRN/homelab-monitoring.git"
+      }
+    },
     "neovim-nightly-overlay": {
       "inputs": {
         "flake-parts": "flake-parts",
@@ -103,6 +122,22 @@
     },
     "nixpkgs": {
       "locked": {
+        "lastModified": 1797493581,
+        "narHash": "sha256-HMxPvn+E8xe2pPmMSAfY5wTMsLiTMo8adcwFCTZ0T9A=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "1e69be93f90631933f1b6cb823bc985c152d2575",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-unstable",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
+    "nixpkgs_2": {
+      "locked": {
         "lastModified": 1795774567,
         "narHash": "sha256-Ksqf2SPSe8LX53CZAjbdjEsIK1axnzoss3oieeBZ6Hg=",
         "owner": "NixOS",
@@ -136,9 +171,10 @@
     "root": {
       "inputs": {
         "home-manager": "home-manager",
+        "monitoring": "monitoring",
         "neovim-nightly-overlay": "neovim-nightly-overlay",
         "nix-darwin": "nix-darwin",
-        "nixpkgs": "nixpkgs",
+        "nixpkgs": "nixpkgs_2",
         "pkgs-unstable": "pkgs-unstable",
         "sops-nix": "sops-nix"
       }

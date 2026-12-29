@@ -19,6 +19,7 @@
       url = "github:nix-community/neovim-nightly-overlay";
       inputs.nixpkgs.follows = "pkgs-unstable";
     };
+    monitoring.url = "git+ssh://git@github.com/maxRN/homelab-monitoring.git?ref=main";
     sops-nix = {
       url = "github:Mic92/sops-nix";
       inputs.nixpkgs.follows = "pkgs-unstable";
@@ -34,6 +35,7 @@
       home-manager,
       neovim-nightly-overlay,
       sops-nix,
+      monitoring,
       ...
     }:
     let
@@ -81,6 +83,7 @@
           homeModule = ./hosts/ohnezahn/home-manager.nix;
           extraModules = [
             sops-nix.darwinModules.sops
+            (import ./hosts/ohnezahn/monitoring.nix monitoring)
             {
               server.enable = server;
             }

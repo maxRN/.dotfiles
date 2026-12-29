@@ -256,3 +256,34 @@ Run R1 in person. Everything else runs remotely unless marked otherwise.
 - **Done in person:** age key `chmod 600`, Lock Screen immediate, stale Tailscale VPN profiles removed and the Standalone extension disabled, Clippings set to Keep Downloaded (linkding-sync created 60 previously skipped links on its next run).
 - **Reboot test (R3), 2026-10-25 16:40:** after `ohnezahn-update reboot`, ohnezahn came back on Tailscale (direct, LAN) with nobody at the Mac, so **authrestart unlocks FileVault unattended**. But the Rex server, which only runs in a GUI login, was still down 11 min later, so **it stops at the login window**. Planned reboots therefore always end with one Screen Sharing login.
 - **Screen Sharing via `launchctl` doesn't work.** Port 5900 listened, but the client said "Screen Sharing is not permitted on ohnezahn… Disable and re-enable Screen Sharing or Remote Management in System Settings". The module no longer manages it in either profile (§3.4), and the check now WARNs instead of claiming PASS from the open port. Fix: at the Mac, toggle it off and on in System Settings › General › Sharing.
+
+## Monitoring on the server profile
+
+The private `monitoring` input supplies four Home Manager LaunchAgents for the
+collector, Prometheus, Grafana and Caddy. Only `#ohnezahn-server` enables them.
+They start at GUI login. Data and logs stay under `~/code/homelab/monitoring`.
+Back up the Grafana database, Prometheus data and the age identity separately.
+
+The existing age recipient also protects `secrets/ohnezahn-monitoring.yaml`.
+Edit it with `nix shell --inputs-from . pkgs-unstable#sops -c sops secrets/ohnezahn-monitoring.yaml`.
+sops-nix supplies owner-readable files under `/run/secrets`. The jobs retry
+if the files are missing at launch. Never put decrypted values into Nix, launchd
+environment variables or Git. The collector reads the UniFi key on every scrape.
+Grafana uses the admin password on initial database creation only. Change an
+existing password through Grafana and keep its encryption key with the database
+backup. Rotating that key requires a data migration.
+
+To deploy monitoring code, update the private input as the user with GitHub
+SSH access, review the lock change, then use the regular server switch.
+
+```sh
+cd ~/code/.dotfiles
+nix flake update monitoring
+ohnezahn-update nix --to server
+cd ~/code/homelab/monitoring
+nix run .#check
+```
+
+For a secrets-only change, skip the input update. Home Manager owns the agents,
+so use the host profile for updates and rollbacks. Switching to laptop mode
+removes the jobs and the monitoring secrets from the active generation.
