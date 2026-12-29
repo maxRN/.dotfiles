@@ -116,12 +116,45 @@ let
     text = builtins.readFile ../../modules/sign-app.sh;
   };
 
-  # Plugins from the official repo (https://repo.jellyfin.org/files/plugin/manifest.json;
-  # pick the version whose targetAbi matches the server's major version).
+  # Reuse the enrolled userspace node, never the host's default socket. As in
+  # modules/server.nix, use Homebrew's version to match the on-disk state.
+  tsDir = "${home}/jellyfin-tailscale";
+  tsStart = pkgs.writeShellScript "jellyfin-tailscale" ''
+    set -eu
+    umask 077
+    mkdir -p '${tsDir}'
+    socket='${tsDir}/tailscaled.sock'
+    ts() { /opt/homebrew/bin/tailscale --socket="$socket" "$@"; }
+    # On first enrollment, approve the URL in ~/Library/Logs/jellyfin-tailscale.log.
+    (
+      until [ -S "$socket" ] && ts up --hostname=jellyfin --accept-dns=false --accept-routes=false; do
+        sleep 5
+      done
+      until ts serve --bg --https=443 http://127.0.0.1:8096; do sleep 5; done
+    ) &
+    exec /opt/homebrew/bin/tailscaled --tun=userspace-networking \
+      --statedir='${tsDir}' --socket="$socket" --port=0
+  '';
+
+  issuer = "https://auth.maxrn.dev";
+  oidcSecret = config.sops.secrets."jellyfin_oidc/ClientSecret".path;
+  oidcConfig = config.sops.templates."jellyfin-oidc.xml".path;
+
+  # Pin releases whose targetAbi matches Jellyfin. Official catalog:
+  # https://repo.jellyfin.org/files/plugin/manifest.json
   # Jellyfin rewrites meta.json at runtime, so each plugin is copied into
-  # plugins/<name>_<version> rather than symlinked. Their settings (e.g.
-  # OpenSubtitles credentials) stay in the web UI, under plugins/configurations.
+  # plugins/<name>_<version> rather than symlinked. Only OIDC settings are
+  # managed below; OpenSubtitles credentials stay in the web UI.
   plugins = {
+    # Fork: maxRN/jellyfin-plugin-oidc. Use the unmodified upstream 12.4 build.
+    "SSO-OIDC-Authentication" = {
+      version = "2.2.0.0";
+      src = pkgs.fetchzip {
+        url = "https://github.com/aussierk/jellyfin-plugin-oidc/releases/download/v2.2.0.0/oidc-rbac.zip";
+        hash = "sha256-739zxGEodPvBW97PG4qLwiDYHY9zpuL5vDsEWVa55m8=";
+        stripRoot = false;
+      };
+    };
     "Open Subtitles" = {
       version = "25.0.0.0";
       src = pkgs.fetchzip {
@@ -159,6 +192,11 @@ let
     mkdir -p ${mediaRoot}/movies ${mediaRoot}/shows ${mediaRoot}/music \
       "${stateDir}/config" "${stateDir}/plugins" "${cacheDir}" "${logDir}"
     plugins="${stateDir}/plugins"
+    # sops-install-secrets runs independently at boot. Copy, don't symlink:
+    # the plugin rewrites its XML. Account bindings live in a separate JSON file.
+    until [ -s '${oidcConfig}' ] && [ -s '${oidcSecret}' ]; do sleep 2; done
+    mkdir -p "$plugins/configurations"
+    /usr/bin/install -m 600 '${oidcConfig}' "$plugins/configurations/Jellyfin.Plugin.OIDC.xml" || exit 1
     ${installPlugins}
     exec ${jellyfin}/bin/jellyfin \
       --datadir "${stateDir}" \
@@ -171,6 +209,77 @@ in
   system.activationScripts.extraActivation.text = lib.mkAfter ''
     ${lib.getExe signApp} "${launcherApp}/Applications/Jellyfin Server.app" ${lib.escapeShellArg launcherAppPath} /var/lib/jellyfin-codesign ${identifier} jellyfin-codesign
   '';
+
+  # Same label and path as the original user LaunchAgent, so switch adopts it.
+  launchd.user.agents.jellyfin-tailscale.serviceConfig = {
+    Label = "dev.maxrn.jellyfin-tailscale";
+    ProgramArguments = [ "${tsStart}" ];
+    KeepAlive = true;
+    ThrottleInterval = 10;
+    StandardErrorPath = "${home}/Library/Logs/jellyfin-tailscale.log";
+  };
+
+  sops.secrets."jellyfin_oidc/ClientId".owner = user;
+  sops.secrets."jellyfin_oidc/ClientSecret".owner = user;
+  sops.templates."jellyfin-oidc.xml" = {
+    owner = user;
+    content = ''
+      <PluginConfiguration>
+        <Providers>
+          <OidcProviderConfig>
+            <ProviderId>pocketid</ProviderId>
+            <DisplayName>Pocket ID</DisplayName>
+            <Authority>${issuer}</Authority>
+            <ClientId>${config.sops.placeholder."jellyfin_oidc/ClientId"}</ClientId>
+            <ClientSecretFile>${oidcSecret}</ClientSecretFile>
+            <Scopes>openid profile email groups</Scopes>
+            <RoleClaim>groups</RoleClaim>
+            <UsernameClaim>preferred_username</UsernameClaim>
+            <DisplayNameClaim>name</DisplayNameClaim>
+            <EmailClaim>email</EmailClaim>
+            <EmailVerifiedClaim>email_verified</EmailVerifiedClaim>
+            <SyncDisplayName>false</SyncDisplayName>
+            <PictureClaim>picture</PictureClaim>
+            <SyncProfileImage>true</SyncProfileImage>
+            <Enabled>true</Enabled>
+            <ButtonColor>#4285f4</ButtonColor>
+            <StrictAccessTokenValidation>true</StrictAccessTokenValidation>
+            <AllowLoopbackAuthority>false</AllowLoopbackAuthority>
+            <AllowLinkLocalAuthority>false</AllowLinkLocalAuthority>
+            <TrustedForEmailLinking>false</TrustedForEmailLinking>
+            <PinnedAuthority>${issuer}</PinnedAuthority>
+            <PinnedIssuer>${issuer}</PinnedIssuer>
+            <PinnedTokenEndpoint>${issuer}/api/oidc/token</PinnedTokenEndpoint>
+            <PinnedJwksUri>${issuer}/.well-known/jwks.json</PinnedJwksUri>
+            <PinnedUserInfoEndpoint>${issuer}/api/oidc/userinfo</PinnedUserInfoEndpoint>
+            <PinnedAuthorizeEndpoint>${issuer}/authorize</PinnedAuthorizeEndpoint>
+          </OidcProviderConfig>
+        </Providers>
+        <RoleMappings>
+          <RoleMapping>
+            <RoleName>jellyfin</RoleName>
+            <ProviderFilter>pocketid</ProviderFilter>
+            <IsAdmin>false</IsAdmin>
+            <EnableAllLibraries>true</EnableAllLibraries>
+            <EnableMediaPlayback>true</EnableMediaPlayback>
+            <EnableRemoteAccess>true</EnableRemoteAccess>
+            <EnableTranscodeAudio>true</EnableTranscodeAudio>
+            <EnableTranscodeVideo>true</EnableTranscodeVideo>
+            <EnableContentDeletion>false</EnableContentDeletion>
+          </RoleMapping>
+        </RoleMappings>
+        <AutoCreateUsers>false</AutoCreateUsers>
+        <MigrateLocalUsers>false</MigrateLocalUsers>
+        <RequireVerifiedEmail>false</RequireVerifiedEmail>
+        <LinkExistingUsersByEmail>false</LinkExistingUsersByEmail>
+        <ManageUserPolicy>false</ManageUserPolicy>
+        <ManageLoginButtonBranding>true</ManageLoginButtonBranding>
+        <HideManualLogin>false</HideManualLogin>
+        <LoginTitle>Please sign in</LoginTitle>
+        <ServerBaseUrl>https://jellyfin.diplodocus-barley.ts.net</ServerBaseUrl>
+      </PluginConfiguration>
+    '';
+  };
 
   launchd.daemons.jellyfin.serviceConfig = {
     ProgramArguments = [
