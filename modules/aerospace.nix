@@ -177,6 +177,14 @@ in
       }
       {
         "if" = {
+          app-id = "com.ardia.browser";
+        };
+        run = [
+          "move-node-to-workspace 1"
+        ];
+      }
+      {
+        "if" = {
           app-id = "com.mitchellh.ghostty";
         };
         run = [
@@ -225,6 +233,14 @@ in
       }
       {
         "if" = {
+          app-id = "com.t3tools.t3code";
+        };
+        run = [
+          "move-node-to-workspace 7"
+        ];
+      }
+      {
+        "if" = {
           app-id = "com.todesktop.230313mzl4w4u92";
         };
         run = [
@@ -233,7 +249,23 @@ in
       }
       {
         "if" = {
+          app-id = "com.hnc.Discord";
+        };
+        run = [
+          "move-node-to-workspace 8"
+        ];
+      }
+      {
+        "if" = {
           app-id = "com.spotify.client";
+        };
+        run = [
+          "move-node-to-workspace 9"
+        ];
+      }
+      {
+        "if" = {
+          app-id = "app.runefin.jellyfin";
         };
         run = [
           "move-node-to-workspace 9"
