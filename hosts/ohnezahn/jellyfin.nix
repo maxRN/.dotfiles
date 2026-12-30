@@ -25,18 +25,7 @@
   ...
 }:
 let
-  # Stable nixpkgs lags a major version behind (10.11 vs 12.x upstream).
-  #
-  # Without OpenColorIO (upstream's jellyfin-ffmpeg builds don't use it either):
-  # ocio_wrapper.cpp is ffmpeg's only C++ file, and on case-insensitive APFS its
-  # libc++ `#include <version>` picks up jellyfin-ffmpeg's top-level VERSION
-  # file ("8.1.3") instead, so the build fails. That's also why
-  # cache.nixos.org has no aarch64-darwin build of 12.x.
-  jellyfin = pkgs-unstable.jellyfin.override {
-    jellyfin-ffmpeg = pkgs-unstable.jellyfin-ffmpeg.override {
-      ffmpeg_8-full = pkgs-unstable.ffmpeg_8-full.override { withOpenColorIO = false; };
-    };
-  };
+  jellyfin = pkgs-unstable.jellyfin;
   user = config.system.primaryUser;
   home = config.users.users.${user}.home;
   volume = "/Volumes/storage";

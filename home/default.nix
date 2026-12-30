@@ -2,7 +2,7 @@
   config,
   pkgs,
   pkgs-unstable,
-  neovim-nightly-overlay,
+  opencode,
   ...
 }:
 let
@@ -29,16 +29,13 @@ in
 
   home.packages =
     let
-      unstable = with pkgs-unstable; [
-        bun
-        opencode
-      ];
       stable = with pkgs; [
         # programming langs
         rustup
         nixd
         fnm
         nixfmt
+        neovim-unwrapped
         lua-language-server
         uv
 
@@ -67,9 +64,9 @@ in
       ];
     in
     stable
-    ++ unstable
-    ++ [ neovim-nightly-overlay.packages.${pkgs.stdenv.hostPlatform.system}.default ]
     ++ [
+      pkgs-unstable.bun
+      opencode
       localPkgs.secretive
       (pkgs.writeShellApplication {
         name = "tmux-sessionizer";

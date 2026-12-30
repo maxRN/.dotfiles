@@ -16,10 +16,7 @@
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    neovim-nightly-overlay = {
-      url = "github:nix-community/neovim-nightly-overlay";
-      inputs.nixpkgs.follows = "pkgs-unstable";
-    };
+    llm-agents.url = "github:numtide/llm-agents.nix";
     monitoring.url = "git+ssh://git@github.com/maxRN/homelab-monitoring.git?ref=main";
     sops-nix = {
       url = "github:Mic92/sops-nix";
@@ -35,7 +32,7 @@
       pkgs-unstable,
       paperless-nixpkgs,
       home-manager,
-      neovim-nightly-overlay,
+      llm-agents,
       sops-nix,
       monitoring,
       ...
@@ -62,7 +59,7 @@
               inherit system;
               config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) unstableUnfree;
             };
-            inherit neovim-nightly-overlay;
+            opencode = llm-agents.packages.${system}.opencode;
           };
 
           modules = [
