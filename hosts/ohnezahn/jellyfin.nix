@@ -4,9 +4,9 @@
 # after `fdesetup authrestart`, which stops at the login window.
 #
 # State (config, metadata DB, users) lives in the home directory; the media
-# itself lives on the external exFAT HDD mounted at /Volumes/storage. Libraries
-# are set up once in the web UI (http://ohnezahn:8096) and point at
-# ${mediaRoot}/{movies,shows,music}.
+# itself lives on the external exFAT HDD mounted at /Volumes/storage.
+# jellyfin-settings.nix declares the three media libraries and preferences.
+# User accounts, playback history, collections and credentials stay local.
 #
 # TCC: reading a removable volume needs a grant, and a daemon can't show the
 # consent prompt, so its opendir() on /Volumes/storage just blocks (the web UI's
@@ -120,62 +120,115 @@ let
   oidcSecret = config.sops.secrets."jellyfin_oidc/ClientSecret".path;
   oidcConfig = config.sops.templates."jellyfin-oidc.xml".path;
 
-  # Pin releases whose targetAbi matches Jellyfin. Official catalog:
-  # https://repo.jellyfin.org/files/plugin/manifest.json
-  # Jellyfin rewrites meta.json at runtime, so each plugin is copied into
-  # plugins/<name>_<version> rather than symlinked. Only OIDC settings are
-  # managed below; OpenSubtitles credentials stay in the web UI.
-  plugins = {
-    # Fork: maxRN/jellyfin-plugin-oidc. Use the unmodified upstream 12.4 build.
-    "SSO-OIDC-Authentication" = {
-      version = "2.2.0.0";
-      src = pkgs.fetchzip {
-        url = "https://github.com/aussierk/jellyfin-plugin-oidc/releases/download/v2.2.0.0/oidc-rbac.zip";
-        hash = "sha256-739zxGEodPvBW97PG4qLwiDYHY9zpuL5vDsEWVa55m8=";
-        stripRoot = false;
-      };
-    };
-    "Open Subtitles" = {
-      version = "25.0.0.0";
-      src = pkgs.fetchzip {
-        url = "https://repo.jellyfin.org/files/plugin/open-subtitles/open-subtitles_25.0.0.0.zip";
-        hash = "sha256-If7p65jk2tbRJsKBSKJFrnW8/++MaDcRK0azfc8gco0=";
-        stripRoot = false;
-      };
-    };
-  };
+  port = 8096;
+  settings = import ./jellyfin-settings.nix { inherit mediaRoot port; };
+  settingsFile = pkgs.writeText "jellyfin-settings.json" (builtins.toJSON settings);
+  plugins = import ./jellyfin-plugins.nix { inherit pkgs; };
 
-  # Installs each plugin unless that exact store path is already in place,
-  # removes other versions of it (catalog updates, old pins), and turns off
-  # Jellyfin's own auto-update for it so nix stays the source of truth.
-  # Plugins installed through the web UI are left alone.
+  # Jellyfin needs writable plugins. Keep catalog artwork and metadata when
+  # adopting the same version, and retire only versions installed by Nix.
   installPlugins = lib.concatStrings (
     lib.mapAttrsToList (name: p: ''
       dest="$plugins/${name}_${p.version}"
-      if [ "$(cat "$dest/.nix-source" 2>/dev/null)" != "${p.src}" ]; then
-        rm -rf "$dest"
-        cp -R "${p.src}" "$dest"
+      if [ "$(cat "$dest/.nix-source" 2>/dev/null || true)" != "${p.src}" ]; then
+        mkdir -p "$dest"
+        meta="${p.meta or "${p.src}/meta.json"}"
+        if [ -f "$dest/meta.json" ]; then meta="$dest/meta.json"; fi
+        ${lib.getExe pkgs.jq} '.autoUpdate = false' "$meta" > "$dest/.nix-meta"
+        cp -R "${p.src}/." "$dest/"
         chmod -R u+w "$dest"
-        ${lib.getExe pkgs.jq} '.autoUpdate = false' "${p.src}/meta.json" > "$dest/meta.json"
+        mv "$dest/.nix-meta" "$dest/meta.json"
         echo "${p.src}" > "$dest/.nix-source"
         echo "jellyfin-start: installed plugin ${name} ${p.version}"
       fi
-      for old in "$plugins/${name}"_*; do
-        [ "$old" = "$dest" ] || [ ! -d "$old" ] || { rm -rf "$old"; echo "jellyfin-start: removed $old"; }
+      for old in "$plugins/${name}_"*; do
+        if [ "$old" != "$dest" ] && [ -f "$old/.nix-source" ]; then
+          rm -rf "$old"
+        fi
       done
     '') plugins
   );
 
+  oidcTemplate = ''
+    <PluginConfiguration>
+      <Providers>
+        <OidcProviderConfig>
+          <ProviderId>pocketid</ProviderId>
+          <DisplayName>Pocket ID</DisplayName>
+          <Authority>${issuer}</Authority>
+          <ClientId>${config.sops.placeholder."jellyfin_oidc/ClientId"}</ClientId>
+          <ClientSecretFile>${oidcSecret}</ClientSecretFile>
+          <Scopes>openid profile email groups</Scopes>
+          <RoleClaim>groups</RoleClaim>
+          <UsernameClaim>preferred_username</UsernameClaim>
+          <DisplayNameClaim>name</DisplayNameClaim>
+          <EmailClaim>email</EmailClaim>
+          <EmailVerifiedClaim>email_verified</EmailVerifiedClaim>
+          <SyncDisplayName>false</SyncDisplayName>
+          <PictureClaim>picture</PictureClaim>
+          <SyncProfileImage>true</SyncProfileImage>
+          <Enabled>true</Enabled>
+          <ButtonColor>#4285f4</ButtonColor>
+          <StrictAccessTokenValidation>true</StrictAccessTokenValidation>
+          <AllowLoopbackAuthority>false</AllowLoopbackAuthority>
+          <AllowLinkLocalAuthority>false</AllowLinkLocalAuthority>
+          <TrustedForEmailLinking>false</TrustedForEmailLinking>
+          <PinnedAuthority>${issuer}</PinnedAuthority>
+          <PinnedIssuer>${issuer}</PinnedIssuer>
+          <PinnedTokenEndpoint>${issuer}/api/oidc/token</PinnedTokenEndpoint>
+          <PinnedJwksUri>${issuer}/.well-known/jwks.json</PinnedJwksUri>
+          <PinnedUserInfoEndpoint>${issuer}/api/oidc/userinfo</PinnedUserInfoEndpoint>
+          <PinnedAuthorizeEndpoint>${issuer}/authorize</PinnedAuthorizeEndpoint>
+        </OidcProviderConfig>
+      </Providers>
+      <RoleMappings>
+        <RoleMapping>
+          <RoleName>jellyfin</RoleName>
+          <ProviderFilter>pocketid</ProviderFilter>
+          <IsAdmin>false</IsAdmin>
+          <EnableAllLibraries>true</EnableAllLibraries>
+          <EnableMediaPlayback>true</EnableMediaPlayback>
+          <EnableRemoteAccess>true</EnableRemoteAccess>
+          <EnableTranscodeAudio>true</EnableTranscodeAudio>
+          <EnableTranscodeVideo>true</EnableTranscodeVideo>
+          <EnableContentDeletion>false</EnableContentDeletion>
+        </RoleMapping>
+      </RoleMappings>
+      <!-- Pocket ID controls client access. Jellyfin 12.4 gives new users
+           all libraries and playback without admin rights. Leave existing
+           local policies alone when a linked user signs in again. -->
+      <AutoCreateUsers>true</AutoCreateUsers>
+      <!-- On successful Pocket ID sign-in, switch linked local accounts
+           to the OIDC provider. HideManualLogin only changes the web UI. -->
+      <MigrateLocalUsers>true</MigrateLocalUsers>
+      <RequireVerifiedEmail>false</RequireVerifiedEmail>
+      <LinkExistingUsersByEmail>false</LinkExistingUsersByEmail>
+      <ManageUserPolicy>false</ManageUserPolicy>
+      <ManageLoginButtonBranding>true</ManageLoginButtonBranding>
+      <HideManualLogin>true</HideManualLogin>
+      <LoginTitle>Please sign in</LoginTitle>
+      <ServerBaseUrl>https://jellyfin.diplodocus-barley.ts.net</ServerBaseUrl>
+    </PluginConfiguration>
+  '';
+  # launchd may start Jellyfin before sops-install-secrets has regenerated
+  # the file. Changing the template must also change the launchd script.
+  oidcMarker = "<!-- jellyfin-oidc-${builtins.hashString "sha256" oidcTemplate} -->";
+
   start = pkgs.writeShellScript "jellyfin-start" ''
+    set -eu
     # Blocks until the HDD is mounted (also when it's unplugged at boot).
     /bin/wait4path ${volume}
-    mkdir -p ${mediaRoot}/movies ${mediaRoot}/shows ${mediaRoot}/music \
+    mkdir -p ${
+      lib.escapeShellArgs (map (library: library.path) (builtins.attrValues settings.libraries))
+    } \
       "${stateDir}/config" "${stateDir}/plugins" "${cacheDir}" "${logDir}"
     plugins="${stateDir}/plugins"
     # sops-install-secrets runs independently at boot. Copy, don't symlink:
     # the plugin rewrites its XML. Account bindings live in a separate JSON file.
-    until [ -s '${oidcConfig}' ] && [ -s '${oidcSecret}' ]; do sleep 2; done
-    mkdir -p "$plugins/configurations"
+    until [ -s '${oidcSecret}' ] && grep -Fq '${oidcMarker}' '${oidcConfig}' 2>/dev/null; do
+      sleep 2
+    done
+    ${pkgs.python3}/bin/python3 ${./jellyfin-apply.py} "${stateDir}" ${settingsFile}
     /usr/bin/install -m 600 '${oidcConfig}' "$plugins/configurations/Jellyfin.Plugin.OIDC.xml" || exit 1
     ${installPlugins}
     exec ${jellyfin}/bin/jellyfin \
@@ -190,71 +243,13 @@ in
     ${lib.getExe signApp} "${launcherApp}/Applications/Jellyfin Server.app" ${lib.escapeShellArg launcherAppPath} /var/lib/jellyfin-codesign ${identifier} jellyfin-codesign
   '';
 
-  tailscaleSidecars.jellyfin.port = 8096;
+  tailscaleSidecars.jellyfin.port = port;
 
   sops.secrets."jellyfin_oidc/ClientId".owner = user;
   sops.secrets."jellyfin_oidc/ClientSecret".owner = user;
   sops.templates."jellyfin-oidc.xml" = {
     owner = user;
-    content = ''
-      <PluginConfiguration>
-        <Providers>
-          <OidcProviderConfig>
-            <ProviderId>pocketid</ProviderId>
-            <DisplayName>Pocket ID</DisplayName>
-            <Authority>${issuer}</Authority>
-            <ClientId>${config.sops.placeholder."jellyfin_oidc/ClientId"}</ClientId>
-            <ClientSecretFile>${oidcSecret}</ClientSecretFile>
-            <Scopes>openid profile email groups</Scopes>
-            <RoleClaim>groups</RoleClaim>
-            <UsernameClaim>preferred_username</UsernameClaim>
-            <DisplayNameClaim>name</DisplayNameClaim>
-            <EmailClaim>email</EmailClaim>
-            <EmailVerifiedClaim>email_verified</EmailVerifiedClaim>
-            <SyncDisplayName>false</SyncDisplayName>
-            <PictureClaim>picture</PictureClaim>
-            <SyncProfileImage>true</SyncProfileImage>
-            <Enabled>true</Enabled>
-            <ButtonColor>#4285f4</ButtonColor>
-            <StrictAccessTokenValidation>true</StrictAccessTokenValidation>
-            <AllowLoopbackAuthority>false</AllowLoopbackAuthority>
-            <AllowLinkLocalAuthority>false</AllowLinkLocalAuthority>
-            <TrustedForEmailLinking>false</TrustedForEmailLinking>
-            <PinnedAuthority>${issuer}</PinnedAuthority>
-            <PinnedIssuer>${issuer}</PinnedIssuer>
-            <PinnedTokenEndpoint>${issuer}/api/oidc/token</PinnedTokenEndpoint>
-            <PinnedJwksUri>${issuer}/.well-known/jwks.json</PinnedJwksUri>
-            <PinnedUserInfoEndpoint>${issuer}/api/oidc/userinfo</PinnedUserInfoEndpoint>
-            <PinnedAuthorizeEndpoint>${issuer}/authorize</PinnedAuthorizeEndpoint>
-          </OidcProviderConfig>
-        </Providers>
-        <RoleMappings>
-          <RoleMapping>
-            <RoleName>jellyfin</RoleName>
-            <ProviderFilter>pocketid</ProviderFilter>
-            <IsAdmin>false</IsAdmin>
-            <EnableAllLibraries>true</EnableAllLibraries>
-            <EnableMediaPlayback>true</EnableMediaPlayback>
-            <EnableRemoteAccess>true</EnableRemoteAccess>
-            <EnableTranscodeAudio>true</EnableTranscodeAudio>
-            <EnableTranscodeVideo>true</EnableTranscodeVideo>
-            <EnableContentDeletion>false</EnableContentDeletion>
-          </RoleMapping>
-        </RoleMappings>
-        <!-- Pocket ID controls client access. Jellyfin 12.4 gives new users
-             all libraries and playback without admin rights. Leave existing
-             local policies alone when a linked user signs in again. -->
-        <AutoCreateUsers>true</AutoCreateUsers>
-        <MigrateLocalUsers>false</MigrateLocalUsers>
-        <RequireVerifiedEmail>false</RequireVerifiedEmail>
-        <LinkExistingUsersByEmail>false</LinkExistingUsersByEmail>
-        <ManageUserPolicy>false</ManageUserPolicy>
-        <ManageLoginButtonBranding>true</ManageLoginButtonBranding>
-        <HideManualLogin>false</HideManualLogin>
-        <LoginTitle>Please sign in</LoginTitle>
-        <ServerBaseUrl>https://jellyfin.diplodocus-barley.ts.net</ServerBaseUrl>
-      </PluginConfiguration>
-    '';
+    content = oidcTemplate + "${oidcMarker}\n";
   };
 
   launchd.daemons.jellyfin.serviceConfig = {

@@ -287,3 +287,32 @@ nix run .#check
 For a secrets-only change, skip the input update. Home Manager owns the agents,
 so use the host profile for updates and rollbacks. Switching to laptop mode
 removes the jobs and the monitoring secrets from the active generation.
+
+## Jellyfin on ohnezahn
+
+Use `make switch PROFILE=ohnezahn-server` from the dotfiles checkout.
+The daemon waits for the storage volume and for the SOPS-rendered XML
+to carry the same template revision as its launcher.
+
+- [Server and library settings](../hosts/ohnezahn/jellyfin-settings.nix)
+  control the declared fields on each start. The three media libraries use
+  the existing directory names, collection types and paths. Keep those stable
+  to preserve library identity. Lists declared here own their ordering.
+  Put lasting changes to managed fields in Nix. Dashboard edits to those
+  fields last until the next restart.
+- [Plugin versions](../hosts/ohnezahn/jellyfin-plugins.nix) are pinned.
+  Update the version and unpacked hash together, checking compatibility
+  with the Jellyfin ABI. The launcher disables auto-update when installing
+  each pinned release and leaves unrelated plugins alone.
+- [Login settings](../hosts/ohnezahn/jellyfin.nix) use Pocket ID. Hiding
+  the password form only affects the web UI. The next successful SSO login
+  migrates a linked account to the OIDC authentication provider. Keep a
+  signed-in administrator session open while testing in a private window.
+  Check the provider on the user profile. Rolling back Nix alone does not
+  undo a completed account migration.
+
+Back up the Jellyfin data directory separately. The database, OIDC links,
+Last.fm and Open Subtitles credentials, artwork, generated collections and
+playback history remain under `~/Library/Application Support/jellyfin`.
+On a fresh system, restore this state or complete first-run setup and
+link the administrator before relying on SSO.
