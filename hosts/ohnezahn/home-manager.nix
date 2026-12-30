@@ -12,6 +12,8 @@
     ./media-backup.nix
   ];
 
+  programs.hermes-agent.enable = true;
+
   home.packages =
     let
       unstable = with pkgs-unstable; [
