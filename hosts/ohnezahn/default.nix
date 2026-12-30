@@ -6,6 +6,7 @@ in
     ../../modules/darwin-common.nix
     ./homebrew.nix
     ./jellyfin.nix
+    ./paperless.nix
     ../../modules/linux-builder.nix
     ../../modules/server.nix
   ];
