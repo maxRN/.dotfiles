@@ -122,8 +122,9 @@ are unused on ohnezahn. Existing data and logs stay in
 The LaunchAgents require a GUI login even when the Tailscale host is up.
 
 Open [Serverschrank on Tailscale](https://grafana.diplodocus-barley.ts.net/d/serverschrank/serverschrank)
-or [on the LAN](http://10.10.10.175:3030/d/serverschrank/serverschrank).
-Use the LAN IP if Bonjour selects an IPv6 link-local address outside the allowlist.
+or [on the LAN](http://ohnezahn.internal:3030/d/serverschrank/serverschrank).
+The [LAN IP](http://10.10.10.175:3030/d/serverschrank/serverschrank) also
+works if local DNS is unavailable.
 
 ## Manual tailnet setup
 
@@ -186,6 +187,7 @@ curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8989/
 curl -fsSL --proto '=https' -o /dev/null -w '%{http_code}\n' https://sonarr.diplodocus-barley.ts.net/
 cd ~/code/.dotfiles
 nix run .#grafana-check
+nix run .#grafana-check -- --internal
 nix run .#grafana-check -- --tailnet
 ```
 

@@ -54,6 +54,10 @@ def check(origin):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(prog="grafana-check", description=__doc__)
-    parser.add_argument("--tailnet", action="store_true", help="Check the Tailscale HTTPS endpoint")
+    target = parser.add_mutually_exclusive_group()
+    target.add_argument("--internal", dest="origin", action="store_const", const="@internalUrl@",
+                        help="Check the LAN DNS name")
+    target.add_argument("--tailnet", dest="origin", action="store_const", const="@tailnetUrl@",
+                        help="Check the Tailscale HTTPS endpoint")
     args = parser.parse_args()
-    check("@tailnetUrl@" if args.tailnet else "@lanUrl@")
+    check(args.origin or "@lanUrl@")

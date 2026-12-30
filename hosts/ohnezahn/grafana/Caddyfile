@@ -22,7 +22,7 @@
 	bind 0.0.0.0
 	@lan {
 		remote_ip 10.10.10.0/24 10.10.0.0/24 127.0.0.1 ::1 fd46:c2b8:825f:4fe8::/64
-		host @lanHost@ @bonjourHost@ ohnezahn localhost 127.0.0.1
+		host @lanHost@ @internalHost@ @bonjourHost@ ohnezahn localhost 127.0.0.1
 	}
 	handle @lan {
 		import viewer http

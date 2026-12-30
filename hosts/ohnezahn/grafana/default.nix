@@ -111,7 +111,12 @@ let
     exec "$@"
   '';
   caddyfile = pkgs.replaceVars ./Caddyfile {
-    inherit (endpoints) lanHost bonjourHost tailnetHost;
+    inherit (endpoints)
+      lanHost
+      internalHost
+      bonjourHost
+      tailnetHost
+      ;
     viewerPort = toString endpoints.viewerPort;
     backendPort = toString endpoints.backendPort;
   };

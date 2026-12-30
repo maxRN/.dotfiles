@@ -6,7 +6,7 @@
 let
   endpoints = import ./endpoints.nix;
   check = replaceVars ./check.py {
-    inherit (endpoints) lanUrl tailnetUrl;
+    inherit (endpoints) lanUrl internalUrl tailnetUrl;
   };
 in
 writeShellScriptBin "grafana-check" ''
