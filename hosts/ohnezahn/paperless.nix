@@ -9,7 +9,7 @@ let
   root = "${home}/paperless";
   app = pkgs.paperless-ngx;
   url = "https://paperless.diplodocus-barley.ts.net";
-  port = "28981";
+  port = 28981;
   env = ''
     set -eu
     umask 077
@@ -73,38 +73,22 @@ let
     ${app}/bin/celery --app paperless beat --loglevel INFO &
     ${app}/bin/paperless-ngx document_consumer &
     export PYTHONPATH=${app.python.pkgs.makePythonPath app.dependencies}:${app}/lib/paperless-ngx/src
-    ${lib.getExe app.python.pkgs.granian} --interface asginl --ws --host 127.0.0.1 --port ${port} paperless.asgi:application &
+    ${lib.getExe app.python.pkgs.granian} --interface asginl --ws --host 127.0.0.1 --port ${toString port} paperless.asgi:application &
     wait -n
     exit 1
   '';
-  ts = pkgs.writeShellScript "paperless-tailscale" ''
-    set -eu
-    umask 077
-    dir='${home}/paperless-tailscale'
-    mkdir -p "$dir"
-    socket="$dir/tailscaled.sock"
-    ts() { /opt/homebrew/bin/tailscale --socket="$socket" "$@"; }
-    (
-      until [ -S "$socket" ] && ts up --hostname=paperless --accept-dns=false --accept-routes=false; do sleep 5; done
-      until ts serve --bg --https=443 http://127.0.0.1:${port}; do sleep 5; done
-    ) &
-    exec /opt/homebrew/bin/tailscaled --tun=userspace-networking --statedir="$dir" --socket="$socket" --port=0
-  '';
-  agent = name: script: {
-    serviceConfig = {
-      Label = "dev.maxrn.${name}";
-      ProgramArguments = [ "${script}" ];
-      RunAtLoad = true;
-      KeepAlive = true;
-      ThrottleInterval = 30;
-      ExitTimeOut = 60;
-      StandardOutPath = "${root}/logs/${name}-stdout.log";
-      StandardErrorPath = "${root}/logs/${name}-stderr.log";
-    };
-  };
 in
 {
   environment.systemPackages = [ manage ];
-  launchd.user.agents.paperless = agent "paperless" start;
-  launchd.user.agents.paperless-tailscale = agent "paperless-tailscale" ts;
+  tailscaleSidecars.paperless.port = port;
+  launchd.user.agents.paperless.serviceConfig = {
+    Label = "dev.maxrn.paperless";
+    ProgramArguments = [ "${start}" ];
+    RunAtLoad = true;
+    KeepAlive = true;
+    ThrottleInterval = 30;
+    ExitTimeOut = 60;
+    StandardOutPath = "${root}/logs/paperless-stdout.log";
+    StandardErrorPath = "${root}/logs/paperless-stderr.log";
+  };
 }

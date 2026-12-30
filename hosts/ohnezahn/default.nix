@@ -9,6 +9,7 @@ in
     ./paperless.nix
     ../../modules/linux-builder.nix
     ../../modules/server.nix
+    ../../modules/tailscale-sidecars.nix
   ];
 
   networking = {

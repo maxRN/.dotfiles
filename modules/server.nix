@@ -156,9 +156,8 @@ in
       power.restartAfterFreeze = true;
 
       # Homebrew's open-source tailscaled (system daemon, KeepAlive, runs before
-      # login) in both profiles: nixpkgs' tailscale (1.90.9 / 1.98.8) is older than
-      # the 1.102.3 that owns /Library/Tailscale/tailscaled.state, and restarting
-      # tailscaled during a switch would kill the Tailscale SSH session doing it.
+      # login) in both profiles. Avoid downgrading Homebrew's on-disk state or
+      # restarting tailscaled during a switch over Tailscale SSH.
       homebrew.brews = [ "tailscale" ];
 
       # Keys-only when sshd runs. Note: the macOS 26+ FileVault pre-boot unlock

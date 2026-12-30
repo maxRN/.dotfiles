@@ -116,26 +116,6 @@ let
     text = builtins.readFile ../../modules/sign-app.sh;
   };
 
-  # Reuse the enrolled userspace node, never the host's default socket. As in
-  # modules/server.nix, use Homebrew's version to match the on-disk state.
-  tsDir = "${home}/jellyfin-tailscale";
-  tsStart = pkgs.writeShellScript "jellyfin-tailscale" ''
-    set -eu
-    umask 077
-    mkdir -p '${tsDir}'
-    socket='${tsDir}/tailscaled.sock'
-    ts() { /opt/homebrew/bin/tailscale --socket="$socket" "$@"; }
-    # On first enrollment, approve the URL in ~/Library/Logs/jellyfin-tailscale.log.
-    (
-      until [ -S "$socket" ] && ts up --hostname=jellyfin --accept-dns=false --accept-routes=false; do
-        sleep 5
-      done
-      until ts serve --bg --https=443 http://127.0.0.1:8096; do sleep 5; done
-    ) &
-    exec /opt/homebrew/bin/tailscaled --tun=userspace-networking \
-      --statedir='${tsDir}' --socket="$socket" --port=0
-  '';
-
   issuer = "https://auth.maxrn.dev";
   oidcSecret = config.sops.secrets."jellyfin_oidc/ClientSecret".path;
   oidcConfig = config.sops.templates."jellyfin-oidc.xml".path;
@@ -210,14 +190,7 @@ in
     ${lib.getExe signApp} "${launcherApp}/Applications/Jellyfin Server.app" ${lib.escapeShellArg launcherAppPath} /var/lib/jellyfin-codesign ${identifier} jellyfin-codesign
   '';
 
-  # Same label and path as the original user LaunchAgent, so switch adopts it.
-  launchd.user.agents.jellyfin-tailscale.serviceConfig = {
-    Label = "dev.maxrn.jellyfin-tailscale";
-    ProgramArguments = [ "${tsStart}" ];
-    KeepAlive = true;
-    ThrottleInterval = 10;
-    StandardErrorPath = "${home}/Library/Logs/jellyfin-tailscale.log";
-  };
+  tailscaleSidecars.jellyfin.port = 8096;
 
   sops.secrets."jellyfin_oidc/ClientId".owner = user;
   sops.secrets."jellyfin_oidc/ClientSecret".owner = user;
