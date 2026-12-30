@@ -7,6 +7,7 @@
     # build and test gates, so its packages are more likely to be cached.
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.05-darwin";
     pkgs-unstable.url = "github:nixos/nixpkgs/nixpkgs-unstable";
+    paperless-nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-26.11";
     nix-darwin = {
       url = "github:LnL7/nix-darwin/nix-darwin-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -32,6 +33,7 @@
       nix-darwin,
       nixpkgs,
       pkgs-unstable,
+      paperless-nixpkgs,
       home-manager,
       neovim-nightly-overlay,
       sops-nix,
@@ -55,6 +57,7 @@
         in
         nix-darwin.lib.darwinSystem rec {
           specialArgs = {
+            pkgs-paperless = paperless-nixpkgs.legacyPackages.${system};
             pkgs-unstable = import pkgs-unstable {
               inherit system;
               config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) unstableUnfree;

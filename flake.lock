@@ -152,6 +152,22 @@
         "type": "github"
       }
     },
+    "paperless-nixpkgs": {
+      "locked": {
+        "lastModified": 1798581118,
+        "narHash": "sha256-HUlJO1f6g2SM61ZcxAQGsaF/1HEI5Q/WhnJ4q3kqBf4=",
+        "owner": "NixOS",
+        "repo": "nixpkgs",
+        "rev": "98f27b1973ce7c64b52ef5279b443ac8ce8a93b1",
+        "type": "github"
+      },
+      "original": {
+        "owner": "NixOS",
+        "ref": "nixpkgs-26.11",
+        "repo": "nixpkgs",
+        "type": "github"
+      }
+    },
     "pkgs-unstable": {
       "locked": {
         "lastModified": 1795371335,
@@ -175,6 +191,7 @@
         "neovim-nightly-overlay": "neovim-nightly-overlay",
         "nix-darwin": "nix-darwin",
         "nixpkgs": "nixpkgs_2",
+        "paperless-nixpkgs": "paperless-nixpkgs",
         "pkgs-unstable": "pkgs-unstable",
         "sops-nix": "sops-nix"
       }

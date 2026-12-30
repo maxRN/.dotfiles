@@ -2,12 +2,13 @@
   config,
   lib,
   pkgs,
+  pkgs-paperless,
   ...
 }:
 let
   home = config.users.users.${config.system.primaryUser}.home;
   root = "${home}/paperless";
-  app = pkgs.paperless-ngx;
+  app = pkgs-paperless.paperless-ngx;
   url = "https://paperless.diplodocus-barley.ts.net";
   port = 28981;
   # Django natural keys keep the group stable across migrations and restarts.
@@ -43,10 +44,10 @@ let
     export PAPERLESS_CONSUMPTION_DIR=/Volumes/storage/paperless-ingest PAPERLESS_LOGGING_DIR="$PWD/logs"
     export PAPERLESS_REDIS="unix://$PWD/redis/redis.sock"
     export PAPERLESS_URL='${url}' PAPERLESS_TIME_ZONE=Europe/Berlin
-    export PAPERLESS_OCR_LANGUAGE=deu+eng PAPERLESS_NLTK_DIR=${app.nltkDataDir}
+    export PAPERLESS_OCR_LANGUAGE=deu+eng
     export PAPERLESS_THUMBNAIL_FONT_NAME=${pkgs.liberation_ttf}/share/fonts/truetype/LiberationSerif-Regular.ttf
     export PAPERLESS_TASK_WORKERS=1 PAPERLESS_THREADS_PER_WORKER=2
-    export PAPERLESS_CONSUMER_POLLING=10
+    export PAPERLESS_CONSUMER_POLLING_INTERVAL=10
     test -s data/db.sqlite3 && test -s secrets/key || exit 1
     PAPERLESS_SECRET_KEY=$(<secrets/key)
     export PAPERLESS_SECRET_KEY
@@ -78,7 +79,7 @@ let
   '';
   start = pkgs.writeShellScript "paperless-start" ''
     ${env}
-    mkdir -p redis logs
+    mkdir -p redis logs data/index
     # Keep Redis private and migrate before any process starts using SQLite.
     ${pkgs.redis}/bin/redis-server --port 0 --unixsocket "$PWD/redis/redis.sock" \
       --unixsocketperm 700 --dir "$PWD/redis" --appendonly yes &
@@ -95,6 +96,7 @@ let
       sleep 1
     done
     ${app}/bin/paperless-ngx migrate --noinput
+    ${app}/bin/paperless-ngx document_index reindex --if-needed --no-progress-bar
     if [[ "$PAPERLESS_SOCIAL_AUTO_SIGNUP" == true ]]; then
       # On an empty installation the first signup would become a superuser.
       test "$(${pkgs.sqlite}/bin/sqlite3 -readonly data/db.sqlite3 'SELECT EXISTS(SELECT 1 FROM auth_user WHERE is_superuser AND is_active)')" = 1
