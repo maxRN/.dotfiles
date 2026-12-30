@@ -19,6 +19,7 @@ in
     enable = config.server.enable;
     hostname = "ohnezahn-services";
     tag = "tag:homelab-services";
+    services.grafana.port = 3030;
     services.sonarr.port = 18989;
   };
 
