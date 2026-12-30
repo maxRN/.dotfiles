@@ -113,7 +113,8 @@ let
   check = pkgs.writeShellApplication {
     name = "ohnezahn-check";
     runtimeInputs = [ pkgs.jq ];
-    text = builtins.readFile ./server/ohnezahn-check.sh;
+    text =
+      builtins.readFile ./server/check-services.sh + "\n" + builtins.readFile ./server/ohnezahn-check.sh;
   };
 
   update = pkgs.writeShellApplication {
@@ -141,6 +142,15 @@ in
     {
       environment.etc."ohnezahn/profile".text = profileName + "\n";
       environment.etc."ohnezahn/power.expected".text = powerExpected + "\n";
+      environment.etc."ohnezahn/services.json".text =
+        let
+          services = config.tailscaleServices;
+        in
+        builtins.toJSON {
+          inherit (services) enable hostname tag;
+          suffix = "diplodocus-barley.ts.net";
+          ports = lib.mapAttrs (_: srv: srv.port) (lib.filterAttrs (_: srv: srv.enable) services.services);
+        };
       environment.systemPackages = [
         check
         update

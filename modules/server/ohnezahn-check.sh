@@ -2,6 +2,7 @@
 # declares. Prints PASS/FAIL/WARN per check; exit status = number of FAILs.
 #
 #   ohnezahn-check                     # all checks for the active profile
+#   ohnezahn-check --services          # only Tailscale and app probes
 #   ohnezahn-check --since "2026-10-25 15:00"   # also: zero sleeps since then
 #   ohnezahn-check --battery-limit 80  # FAIL if on AC and above the limit
 #
@@ -9,11 +10,13 @@
 
 since=""
 limit=80
+services_only=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --since) since="$2"; shift 2 ;;
     --battery-limit) limit="$2"; shift 2 ;;
-    *) echo "usage: ohnezahn-check [--since 'YYYY-MM-DD HH:MM'] [--battery-limit N]" >&2; exit 64 ;;
+    --services) services_only=true; shift ;;
+    *) echo "usage: ohnezahn-check [--services] [--since 'YYYY-MM-DD HH:MM'] [--battery-limit N]" >&2; exit 64 ;;
   esac
 done
 
@@ -40,6 +43,21 @@ port_open() { /usr/bin/nc -z -G 2 127.0.0.1 "$1" >/dev/null 2>&1; }
 port_closed() { ! port_open "$1"; }
 
 echo "profile: $profile ($(date '+%F %T %z'))"
+
+# Use the primary node's peer view. Never open the private daemon socket.
+ts=/opt/homebrew/bin/tailscale
+if ! st=$("$ts" status --json 2>/dev/null) || ! jq -e '.Self' >/dev/null 2>&1 <<<"$st"; then
+  fail "tailscale CLI missing or tailscaled not answering"
+  st='{}'
+else
+  expect "tailscale Running, online" "primary tailscale node offline" \
+    quiet jq -e '.BackendState == "Running" and .Self.Online' <<<"$st"
+fi
+check_services "$etc/services.json" "$st"
+if [ "$services_only" = true ]; then
+  echo "failures: $fails"
+  exit "$fails"
+fi
 
 # --- power: pmset -g custom must match power.expected exactly
 actual=$(
@@ -87,20 +105,13 @@ fi
 if /usr/bin/fdesetup isactive >/dev/null 2>&1; then pass "FileVault on"; else warn "FileVault off"; fi
 
 # --- Tailscale
-ts=/opt/homebrew/bin/tailscale
-if [ -x "$ts" ] && st=$("$ts" status --json 2>/dev/null); then
-  backend=$(printf '%s' "$st" | jq -r .BackendState)
-  online=$(printf '%s' "$st" | jq -r .Self.Online)
+if [ "$st" != '{}' ]; then
   expiry=$(printf '%s' "$st" | jq -r '.Self.KeyExpiry // "none"')
-  expect "tailscale Running, online" "tailscale BackendState=$backend online=$online" \
-    [ "$backend:$online" = Running:true ]
   if [ "$expiry" != none ]; then warn "tailscale node key expires $expiry (disable key expiry in the admin console)"; fi
   if [ "$profile" = server ]; then
-    runssh=$("$ts" debug prefs 2>/dev/null | jq -r .RunSSH)
+    runssh=$("$ts" debug prefs 2>/dev/null | jq -r .RunSSH || echo unknown)
     expect "Tailscale SSH enabled" "Tailscale SSH RunSSH=$runssh" [ "$runssh" = true ]
   fi
-else
-  fail "tailscale CLI missing or tailscaled not answering"
 fi
 if /usr/bin/pgrep -qf 'io.tailscale.ipn.macsys.network-extension'; then
   warn "Standalone Tailscale network extension is running next to tailscaled"

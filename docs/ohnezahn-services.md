@@ -5,6 +5,61 @@ state and logs live under `/var/lib/tailscale-services` (0700). It uses the
 Homebrew binaries and a separate, persistent identity. The server profile
 advertises all five Services. The laptop profile keeps only Paperless.
 
+## Health checks
+
+Run `ohnezahn-check --services` as your normal user. The full
+`ohnezahn-check` includes the same probes. Each failure adds one to the
+exit status. The checker reads the enabled routes from the profile's
+`/etc/ohnezahn/services.json`. It never needs the private socket.
+
+To check a build against the current machine without activating it, run
+these commands from the dotfiles checkout.
+
+```sh
+system=$(nix build --no-link --print-out-paths --no-write-lock-file .#darwinConfigurations.ohnezahn-server.system)
+OHNEZAHN_ETC="$system/etc/ohnezahn" "$system/sw/bin/ohnezahn-check" --services
+```
+
+| Result | What to check next |
+| --- | --- |
+| Primary node offline or ownership changed | Check the system Tailscale login and confirm ohnezahn still belongs to `maxRN@github`. |
+| Daemon stopped or tagged peer offline | Check the system LaunchDaemon, then inspect the service user's status and tag using the commands below. |
+| Reconciliation failed | Inspect the last exit code and reconciliation log. An idle job between minute intervals is expected. |
+| Local HTTP fails | Check the app or local proxy first. GUI LaunchAgents and OrbStack may be unavailable before login. |
+| Local passes but HTTPS fails | Check MagicDNS, the certificate, the grant, host approval and the actual Serve target. |
+
+Each local probe uses the tailnet Host header on loopback. HTTPS uses
+normal DNS and certificate validation from the primary node. Both require
+HTTP 200 without following redirects. Grafana uses `/api/health`, Sonarr
+and Radarr use `/ping`, Paperless uses `/accounts/login/` and Home Assistant
+uses `/`. Also check from a second user-owned device. A successful probe
+doesn't verify a fresh login, another user's denial or a working media mount.
+
+## Route changes and recovery
+
+1. Define the Service, grant only the intended user TCP 443 and extend
+   the allow and deny tests. Keep host approval manual.
+2. Add `<name>.port` under the server-only `services` block in
+   `hosts/ohnezahn/default.nix`. Choose a safe HTTP 200 probe in
+   `modules/server/check-services.sh` if the root redirects. Run
+   `bash tests/ohnezahn-check.sh` and `bash tests/tailscale-services.sh`.
+3. Build both profiles, switch the intended profile and approve only the
+   tagged host. Compare Serve status with the expected loopback targets.
+   Verify HTTPS and the existing LAN path from shredder.
+4. To withdraw a route, disable it in Nix and switch. Check that the route
+   disappears from Serve and the host stops advertising it. Revoke approval
+   immediately if necessary. Remove grants and DNS definitions only when
+   retirement is intentional. To roll back a routing change, restore the
+   previous declaration, switch and recheck approval. See the separate
+   Paperless recovery procedure before restoring its dedicated identity.
+
+For a planned reboot test, record the tagged node's `.Self.ID` and Serve
+status first. After FileVault unlock, check the daemon from SSH before GUI
+login. After login, compare the ID, rerun the probes and verify app logins.
+Schedule live withdrawal, backend outage and rollback tests separately.
+
+## Local proxies
+
 `svc:grafana` forwards to the monitoring Caddy frontend on `127.0.0.1:3030`.
 The tailnet hostname is accepted only from loopback. LAN and tailnet requests
 share the anonymous viewer policy. Keep Grafana's backend on 13030 private.
