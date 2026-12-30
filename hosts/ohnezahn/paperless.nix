@@ -40,7 +40,7 @@ let
     cd '${root}'
     export PATH=${app.path}:/usr/bin:/bin
     export PAPERLESS_DATA_DIR="$PWD/data" PAPERLESS_MEDIA_ROOT="$PWD/media"
-    export PAPERLESS_CONSUMPTION_DIR="$PWD/consume" PAPERLESS_LOGGING_DIR="$PWD/logs"
+    export PAPERLESS_CONSUMPTION_DIR=/Volumes/storage/paperless-ingest PAPERLESS_LOGGING_DIR="$PWD/logs"
     export PAPERLESS_REDIS="unix://$PWD/redis/redis.sock"
     export PAPERLESS_URL='${url}' PAPERLESS_TIME_ZONE=Europe/Berlin
     export PAPERLESS_OCR_LANGUAGE=deu+eng PAPERLESS_NLTK_DIR=${app.nltkDataDir}
@@ -78,7 +78,7 @@ let
   '';
   start = pkgs.writeShellScript "paperless-start" ''
     ${env}
-    mkdir -p redis logs consume
+    mkdir -p redis logs
     # Keep Redis private and migrate before any process starts using SQLite.
     ${pkgs.redis}/bin/redis-server --port 0 --unixsocket "$PWD/redis/redis.sock" \
       --unixsocketperm 700 --dir "$PWD/redis" --appendonly yes &
