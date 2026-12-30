@@ -10,7 +10,7 @@
 (viewer) {
 	@auth path /login /login/* /signup /user/password/*
 	respond @auth 403
-	reverse_proxy 127.0.0.1:13030 {
+	reverse_proxy 127.0.0.1:@backendPort@ {
 		header_up X-Forwarded-Proto {args[0]}
 		header_up -Authorization
 		header_up -Cookie
@@ -18,18 +18,18 @@
 	}
 }
 
-:3030 {
+:@viewerPort@ {
 	bind 0.0.0.0
 	@lan {
 		remote_ip 10.10.10.0/24 10.10.0.0/24 127.0.0.1 ::1 fd46:c2b8:825f:4fe8::/64
-		host 10.10.10.175 ohnezahn.local ohnezahn localhost 127.0.0.1
+		host @lanHost@ @bonjourHost@ ohnezahn localhost 127.0.0.1
 	}
 	handle @lan {
 		import viewer http
 	}
 	@tailnet {
 		remote_ip 127.0.0.1
-		host grafana.diplodocus-barley.ts.net
+		host @tailnetHost@
 	}
 	handle @tailnet {
 		import viewer https

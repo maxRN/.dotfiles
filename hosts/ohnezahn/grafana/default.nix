@@ -7,6 +7,7 @@
 }:
 let
   inherit (pkgs) lib grafana caddy;
+  endpoints = import ./endpoints.nix;
   plugin = pkgs.fetchurl {
     name = "grafana-prometheus-13.3.2.zip";
     url = "https://grafana.com/api/plugins/prometheus/versions/13.3.2/download?os=darwin&arch=arm64";
@@ -62,8 +63,8 @@ let
     };
     server = {
       http_addr = "127.0.0.1";
-      http_port = 13030;
-      root_url = "http://ohnezahn.local:3030/";
+      http_port = endpoints.backendPort;
+      root_url = endpoints.rootUrl;
     };
     security = {
       admin_password = "$__file{${adminFile}}";
@@ -109,10 +110,15 @@ let
     done
     exec "$@"
   '';
+  caddyfile = pkgs.replaceVars ./Caddyfile {
+    inherit (endpoints) lanHost bonjourHost tailnetHost;
+    viewerPort = toString endpoints.viewerPort;
+    backendPort = toString endpoints.backendPort;
+  };
   viewer = pkgs.runCommand "grafana-Caddyfile" { } ''
     export HOME="$TMPDIR"
-    ${caddy}/bin/caddy validate --config ${./Caddyfile} --adapter caddyfile
-    cp ${./Caddyfile} "$out"
+    ${caddy}/bin/caddy validate --config ${caddyfile} --adapter caddyfile
+    cp ${caddyfile} "$out"
   '';
   job = name: args: {
     Label = "dev.maxrn.rack.${name}";

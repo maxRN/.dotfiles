@@ -21,7 +21,7 @@ in
     tag = "tag:homelab-services";
     # Paperless declares its own route in both profiles.
     services = lib.mkIf config.server.enable {
-      grafana.port = 3030;
+      grafana.port = (import ./grafana/endpoints.nix).viewerPort;
       homeassistant.port = 8123;
       radarr.port = 7878;
       sonarr.port = 18989;

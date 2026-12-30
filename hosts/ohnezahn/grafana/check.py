@@ -53,7 +53,7 @@ def check(origin):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(prog="grafana-check", description=__doc__)
     parser.add_argument("--tailnet", action="store_true", help="Check the Tailscale HTTPS endpoint")
     args = parser.parse_args()
-    check("https://grafana.diplodocus-barley.ts.net" if args.tailnet else "http://10.10.10.175:3030")
+    check("@tailnetUrl@" if args.tailnet else "@lanUrl@")

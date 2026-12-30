@@ -109,6 +109,9 @@ redirect again. Remove stale Service references from the policy if retired.
 Edit `hosts/ohnezahn/grafana/` in the dotfiles checkout. The Nix module owns
 the Grafana settings, provisioning, plugin pin and both viewer jobs.
 `dashboard.py` generates the Serverschrank dashboard at build time.
+`endpoints.nix` defines the viewer addresses and ports for Caddy, Grafana,
+the Tailscale route and the check. Nix renders the Caddyfile and packages
+the check with its own Python interpreter.
 `Caddyfile` applies the login blocks and strips credentials and cookies.
 Use the usual `#ohnezahn-server` switch for changes in this directory.
 
@@ -182,8 +185,8 @@ sudo tail -40 /var/lib/tailscale-services/reconcile.log
 curl -sS -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8989/
 curl -fsSL --proto '=https' -o /dev/null -w '%{http_code}\n' https://sonarr.diplodocus-barley.ts.net/
 cd ~/code/.dotfiles
-python3 hosts/ohnezahn/grafana/check.py
-python3 hosts/ohnezahn/grafana/check.py --tailnet
+nix run .#grafana-check
+nix run .#grafana-check -- --tailnet
 ```
 
 For endpoint changes edit `tailscaleServices.services` in the host module.
