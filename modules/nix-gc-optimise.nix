@@ -1,10 +1,9 @@
 {
-  pkgs,
+  pkgs-unstable,
   ...
 }:
 {
-  # Stable's default Lix is still 2.94; 2.95 from 26.05 is cached and passes on darwin.
-  nix.package = pkgs.lixPackageSets.lix_2_95.lix;
+  nix.package = pkgs-unstable.lixPackageSets.lix_2_96.lix;
 
   nix.optimise.automatic = true;
 
