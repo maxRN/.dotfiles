@@ -1,3 +1,4 @@
+{ config, ... }:
 let
   hostname = "ohnezahn";
 in
@@ -10,7 +11,14 @@ in
     ../../modules/linux-builder.nix
     ../../modules/server.nix
     ../../modules/tailscale-sidecars.nix
+    ../../modules/tailscale-services.nix
   ];
+
+  tailscaleServices = {
+    enable = config.server.enable;
+    hostname = "ohnezahn-services";
+    tag = "tag:homelab-services";
+  };
 
   networking = {
     hostName = hostname;
