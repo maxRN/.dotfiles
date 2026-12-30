@@ -241,7 +241,10 @@ in
             <EnableContentDeletion>false</EnableContentDeletion>
           </RoleMapping>
         </RoleMappings>
-        <AutoCreateUsers>false</AutoCreateUsers>
+        <!-- Pocket ID controls client access. Jellyfin 12.4 gives new users
+             all libraries and playback without admin rights. Leave existing
+             local policies alone when a linked user signs in again. -->
+        <AutoCreateUsers>true</AutoCreateUsers>
         <MigrateLocalUsers>false</MigrateLocalUsers>
         <RequireVerifiedEmail>false</RequireVerifiedEmail>
         <LinkExistingUsersByEmail>false</LinkExistingUsersByEmail>

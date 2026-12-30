@@ -10,6 +10,30 @@ let
   app = pkgs.paperless-ngx;
   url = "https://paperless.diplodocus-barley.ts.net";
   port = 28981;
+  # Django natural keys keep the group stable across migrations and restarts.
+  # UI preferences use GET and POST. Document permissions stay separate.
+  uiGroup = "PocketID-UI";
+  groups = pkgs.writeText "paperless-pocket-id.json" (
+    builtins.toJSON [
+      {
+        model = "auth.group";
+        fields = {
+          name = uiGroup;
+          permissions =
+            map
+              (action: [
+                "${action}_uisettings"
+                "documents"
+                "uisettings"
+              ])
+              [
+                "view"
+                "add"
+              ];
+        };
+      }
+    ]
+  );
   env = ''
     set -eu
     umask 077
@@ -28,10 +52,13 @@ let
     export PAPERLESS_SECRET_KEY
     test -n "$PAPERLESS_SECRET_KEY"
 
-    # Only linked Pocket ID accounts can sign in. Never fall back to passwords.
-    export PAPERLESS_DISABLE_REGULAR_LOGIN=true
+    # Pocket ID controls client access. Keep local signup and passwords off.
+    export PAPERLESS_DISABLE_REGULAR_LOGIN=true PAPERLESS_ACCOUNT_ALLOW_SIGNUPS=false
     export PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS=false PAPERLESS_SOCIAL_AUTO_SIGNUP=false
     if [[ -s secrets/pocket-id-client && -s secrets/pocket-id-secret ]]; then
+      export PAPERLESS_SOCIALACCOUNT_ALLOW_SIGNUPS=true PAPERLESS_SOCIAL_AUTO_SIGNUP=true
+      export PAPERLESS_SOCIAL_ACCOUNT_DEFAULT_GROUPS=${uiGroup}
+      export PAPERLESS_SOCIAL_ACCOUNT_SYNC_GROUPS=false
       export PAPERLESS_APPS=allauth.socialaccount.providers.openid_connect
       export PAPERLESS_ACCOUNT_DEFAULT_HTTP_PROTOCOL=https
       export PAPERLESS_PROXY_SSL_HEADER='["HTTP_X_FORWARDED_PROTO","https"]'
@@ -68,6 +95,11 @@ let
       sleep 1
     done
     ${app}/bin/paperless-ngx migrate --noinput
+    if [[ "$PAPERLESS_SOCIAL_AUTO_SIGNUP" == true ]]; then
+      # On an empty installation the first signup would become a superuser.
+      test "$(${pkgs.sqlite}/bin/sqlite3 -readonly data/db.sqlite3 'SELECT EXISTS(SELECT 1 FROM auth_user WHERE is_superuser AND is_active)')" = 1
+      ${app}/bin/paperless-ngx loaddata ${groups}
+    fi
     # Avoid forking a multithreaded Python process on macOS.
     ${app}/bin/celery --app paperless worker --pool=solo --loglevel INFO &
     ${app}/bin/celery --app paperless beat --loglevel INFO &
