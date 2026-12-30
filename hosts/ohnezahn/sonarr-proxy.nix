@@ -6,7 +6,7 @@
 }:
 let
   cfg = config.tailscaleServices;
-  sonarr = cfg.services.sonarr;
+  sonarr = cfg.services.sonarr or { };
   state = "/var/lib/sonarr-proxy";
   log = "/var/log/sonarr-proxy.log";
   # Sonarr in OrbStack generates absolute HTTP login redirects even with

@@ -42,10 +42,18 @@ check "$good" '{"Web":{"host":{}},"Services":{"svc:old":{}}}' $'serve clear svc:
 echo '{}' > "$targets"
 check "$good" "$active" 'serve clear svc:sonarr'
 
+# A switch to the laptop profile keeps Paperless on the same host.
+echo '{"svc:paperless":"http://127.0.0.1:28981"}' > "$targets"
+both=$(jq '.Services["svc:paperless"] = {
+  TCP: {"443": {HTTPS: true}},
+  Web: {"paperless.example.ts.net:443": {Handlers: {"/": {Proxy: "http://127.0.0.1:28981"}}}}
+}' <<<"$active")
+check "$good" "$both" $'serve clear svc:sonarr\nserve advertise svc:paperless'
+
 node='{"BackendState":"Running","Self":{"Tags":null}}'
 existing="$active"
 if reconcile 2>/dev/null; then
   echo 'Expected untagged node to be rejected' >&2
   exit 1
 fi
-echo '8 reconciliation scenarios passed'
+echo '9 reconciliation scenarios passed'

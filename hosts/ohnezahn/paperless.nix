@@ -112,7 +112,7 @@ let
 in
 {
   environment.systemPackages = [ manage ];
-  tailscaleSidecars.paperless.port = port;
+  tailscaleServices.services.paperless.port = port;
   launchd.user.agents.paperless.serviceConfig = {
     Label = "dev.maxrn.paperless";
     ProgramArguments = [ "${start}" ];

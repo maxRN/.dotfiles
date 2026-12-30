@@ -1,9 +1,9 @@
 # Tailscale Services on ohnezahn
 
-The server profile runs a second userspace daemon as `_tsservices`. Its socket,
+Both profiles run a separate userspace daemon as `_tsservices`. Its socket,
 state and logs live under `/var/lib/tailscale-services` (0700). It uses the
-Homebrew binaries and a separate, persistent identity. The laptop profile
-unloads both jobs and leaves their state on disk.
+Homebrew binaries and a separate, persistent identity. The server profile
+advertises all five Services. The laptop profile keeps only Paperless.
 
 `svc:grafana` forwards to the monitoring Caddy frontend on `127.0.0.1:3030`.
 The tailnet hostname is accepted only from loopback. LAN and tailnet requests
@@ -12,7 +12,7 @@ share the anonymous viewer policy. Keep Grafana's backend on 13030 private.
 `svc:sonarr` forwards to a loopback Caddy listener on 18989, which proxies
 to `http://127.0.0.1:8989` and keeps
 Sonarr’s absolute login redirects on the HTTPS origin. The direct LAN path
-bypasses Caddy. Compose, LAN access, the primary node, Paperless and
+bypasses Caddy. Compose, LAN access, the primary node and
 Jellyfin stay independent. The access policy below only covers the Services.
 Existing rules for direct access to application ports are independent.
 
@@ -30,6 +30,24 @@ the existing local URL when adding the HTTPS URL to the companion app.
 `docker compose start radarr` in `~/media-stack`. Verify library access
 as the container user `abc` and check `/ping`. Radarr has no application
 authentication configured. The Tailscale grant does not protect its LAN port.
+
+## Paperless on both profiles
+
+[Paperless](https://paperless.diplodocus-barley.ts.net/) runs under
+`dev.maxrn.paperless` on `127.0.0.1:28981`. The app and its Service share the
+port declared in `hosts/ohnezahn/paperless.nix`. Keep `PAPERLESS_URL` and the
+Pocket ID redirect URI unchanged. Check the existing dashboard session
+and start a new sign-in. The redirect to `auth.maxrn.dev` must specify
+`https://paperless.diplodocus-barley.ts.net/accounts/oidc/pocketid/login/callback/`.
+
+Keep the offline device `paperless-legacy` and its private state in
+`~/paperless-tailscale` for at least seven days after migration. To roll
+back, revoke approval for the Paperless host, withdraw its Service route
+and release the Service name in the console. Restore
+`tailscaleSidecars.paperless.port = port;` in place of the Service in
+`paperless.nix` and switch. The restored agent requests the original
+hostname using its saved identity. Verify MagicDNS, HTTPS and the Pocket ID
+redirect again. Remove stale Service references from the policy if retired.
 
 ## Grafana on the server profile
 
@@ -52,7 +70,7 @@ Use the LAN IP if Bonjour selects an IPv6 link-local address outside the allowli
 ## Manual tailnet setup
 
 In the [admin console](https://console.tailscale.com/admin/services), define
-`sonarr`, `grafana`, `homeassistant` and `radarr` on `tcp:443`.
+`sonarr`, `grafana`, `homeassistant`, `radarr` and `paperless` on `tcp:443`.
 Keep host approval manual. Merge these entries into the
 existing policy, preserving other owners, grants and tests.
 
@@ -64,14 +82,14 @@ existing policy, preserving other owners, grants and tests.
   "grants": [
     {
       "src": ["maxRN@github"],
-      "dst": ["svc:sonarr", "svc:grafana", "svc:homeassistant", "svc:radarr"],
+      "dst": ["svc:sonarr", "svc:grafana", "svc:homeassistant", "svc:radarr", "svc:paperless"],
       "ip": ["tcp:443"]
     }
   ],
   "tests": [
-    {"src": "maxRN@github", "accept": ["svc:sonarr:443", "svc:grafana:443", "svc:homeassistant:443", "svc:radarr:443"]},
-    {"src": "tag:pi", "deny": ["svc:sonarr:443", "svc:grafana:443", "svc:homeassistant:443", "svc:radarr:443"]},
-    {"src": "tag:homelab-services", "deny": ["svc:sonarr:443", "svc:grafana:443", "svc:homeassistant:443", "svc:radarr:443"]}
+    {"src": "maxRN@github", "accept": ["svc:sonarr:443", "svc:grafana:443", "svc:homeassistant:443", "svc:radarr:443", "svc:paperless:443"]},
+    {"src": "tag:pi", "deny": ["svc:sonarr:443", "svc:grafana:443", "svc:homeassistant:443", "svc:radarr:443", "svc:paperless:443"]},
+    {"src": "tag:homelab-services", "deny": ["svc:sonarr:443", "svc:grafana:443", "svc:homeassistant:443", "svc:radarr:443", "svc:paperless:443"]}
   ]
 }
 ```

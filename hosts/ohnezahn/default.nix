@@ -1,4 +1,4 @@
-{ config, ... }:
+{ config, lib, ... }:
 let
   hostname = "ohnezahn";
 in
@@ -16,13 +16,16 @@ in
   ];
 
   tailscaleServices = {
-    enable = config.server.enable;
+    enable = true;
     hostname = "ohnezahn-services";
     tag = "tag:homelab-services";
-    services.grafana.port = 3030;
-    services.homeassistant.port = 8123;
-    services.radarr.port = 7878;
-    services.sonarr.port = 18989;
+    # Paperless declares its own route in both profiles.
+    services = lib.mkIf config.server.enable {
+      grafana.port = 3030;
+      homeassistant.port = 8123;
+      radarr.port = 7878;
+      sonarr.port = 18989;
+    };
   };
 
   networking = {
