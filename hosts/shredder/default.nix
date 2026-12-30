@@ -1,11 +1,12 @@
 {
-  config,
   lib,
+  pkgs,
   pkgs-unstable,
   ...
 }:
 let
   hostname = "shredder";
+  localPkgs = import ../../pkgs { inherit pkgs; };
 in
 {
   imports = [
@@ -13,9 +14,16 @@ in
     ./homebrew.nix
   ];
 
-  services.quicklaunch.enable = true;
-  services.aerospace.settings.mode.main.binding.cmd-space =
-    "exec-and-forget ${lib.getExe config.services.quicklaunch.package}";
+  environment.systemPackages = [ localPkgs.switchblade ];
+  launchd.user.agents.switchblade.serviceConfig = {
+    ProgramArguments = [
+      (lib.getExe localPkgs.switchblade)
+      "--background"
+      "--hotkey"
+      "cmd+space"
+    ];
+    RunAtLoad = true;
+  };
 
   system.defaults.CustomUserPreferences."com.apple.symbolichotkeys".AppleSymbolicHotKeys = {
     "64".enabled = false;

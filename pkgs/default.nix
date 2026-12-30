@@ -8,3 +8,6 @@
   aerospace = pkgs.callPackage ./aerospace { };
   secretive = pkgs.callPackage ./secretive { };
 }
+// pkgs.lib.optionalAttrs (pkgs.stdenv.hostPlatform.system == "aarch64-darwin") {
+  switchblade = pkgs.callPackage ./switchblade { };
+}
