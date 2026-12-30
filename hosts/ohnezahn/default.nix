@@ -8,6 +8,7 @@ in
     ./homebrew.nix
     ./jellyfin.nix
     ./paperless.nix
+    ./sonarr-proxy.nix
     ../../modules/linux-builder.nix
     ../../modules/server.nix
     ../../modules/tailscale-sidecars.nix
@@ -18,6 +19,7 @@ in
     enable = config.server.enable;
     hostname = "ohnezahn-services";
     tag = "tag:homelab-services";
+    services.sonarr.port = 18989;
   };
 
   networking = {
