@@ -20,6 +20,8 @@ in
     hostname = "ohnezahn-services";
     tag = "tag:homelab-services";
     services.grafana.port = 3030;
+    services.homeassistant.port = 8123;
+    services.radarr.port = 7878;
     services.sonarr.port = 18989;
   };
 

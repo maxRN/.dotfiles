@@ -14,7 +14,22 @@ to `http://127.0.0.1:8989` and keeps
 Sonarr’s absolute login redirects on the HTTPS origin. The direct LAN path
 bypasses Caddy. Compose, LAN access, the primary node, Paperless and
 Jellyfin stay independent. The access policy below only covers the Services.
-Check existing rules for direct access to ohnezahn's port 8989 separately.
+Existing rules for direct access to application ports are independent.
+
+## Home Assistant and Radarr
+
+[Home Assistant](https://homeassistant.diplodocus-barley.ts.net/) runs under
+`io.home-assistant.core` on 8123. Its HTTP settings trust X-Forwarded-For
+only from `127.0.0.1/32`. The installed version has migrated HTTP settings
+to storage. Use the HTTP integration in the UI for future changes. Keep
+the existing local URL when adding the HTTPS URL to the companion app.
+
+[Radarr](https://radarr.diplodocus-barley.ts.net/) runs under Compose on
+7878. If OrbStack starts before the storage disk mounts, check that
+`/Volumes/storage/media/movies` is on the mounted disk before running
+`docker compose start radarr` in `~/media-stack`. Verify library access
+as the container user `abc` and check `/ping`. Radarr has no application
+authentication configured. The Tailscale grant does not protect its LAN port.
 
 ## Grafana on the server profile
 
@@ -37,7 +52,8 @@ Use the LAN IP if Bonjour selects an IPv6 link-local address outside the allowli
 ## Manual tailnet setup
 
 In the [admin console](https://console.tailscale.com/admin/services), define
-`sonarr` and `grafana` on `tcp:443`. Keep host approval manual. Merge these entries into the
+`sonarr`, `grafana`, `homeassistant` and `radarr` on `tcp:443`.
+Keep host approval manual. Merge these entries into the
 existing policy, preserving other owners, grants and tests.
 
 ```json
@@ -48,14 +64,14 @@ existing policy, preserving other owners, grants and tests.
   "grants": [
     {
       "src": ["maxRN@github"],
-      "dst": ["svc:sonarr", "svc:grafana"],
+      "dst": ["svc:sonarr", "svc:grafana", "svc:homeassistant", "svc:radarr"],
       "ip": ["tcp:443"]
     }
   ],
   "tests": [
-    {"src": "maxRN@github", "accept": ["svc:sonarr:443", "svc:grafana:443"]},
-    {"src": "tag:pi", "deny": ["svc:sonarr:443", "svc:grafana:443"]},
-    {"src": "tag:homelab-services", "deny": ["svc:sonarr:443", "svc:grafana:443"]}
+    {"src": "maxRN@github", "accept": ["svc:sonarr:443", "svc:grafana:443", "svc:homeassistant:443", "svc:radarr:443"]},
+    {"src": "tag:pi", "deny": ["svc:sonarr:443", "svc:grafana:443", "svc:homeassistant:443", "svc:radarr:443"]},
+    {"src": "tag:homelab-services", "deny": ["svc:sonarr:443", "svc:grafana:443", "svc:homeassistant:443", "svc:radarr:443"]}
   ]
 }
 ```
@@ -79,7 +95,7 @@ sudo -u _tsservices -H /run/current-system/sw/bin/ohnezahn-services serve status
 
 The reconciliation job runs at load and every minute. It waits for the
 tagged identity, removes stale Services on its own socket and applies the
-enabled routes. Approve only `ohnezahn-services` for both Services. From a
+enabled routes. Approve only `ohnezahn-services` for these Services. From a
 user-owned client, verify the certificate, sign in, load the calendar and
 check live updates at https://sonarr.diplodocus-barley.ts.net. Verify the
 existing LAN URL still works. A redirect to Sonarr's login page is expected
