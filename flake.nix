@@ -17,6 +17,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     llm-agents.url = "github:numtide/llm-agents.nix";
+    hermes-agent.url = "github:NousResearch/hermes-agent";
     monitoring.url = "git+ssh://git@github.com/maxRN/homelab-monitoring.git?ref=main";
     sops-nix = {
       url = "github:Mic92/sops-nix";
@@ -33,6 +34,7 @@
       paperless-nixpkgs,
       home-manager,
       llm-agents,
+      hermes-agent,
       sops-nix,
       monitoring,
       ...
@@ -86,6 +88,13 @@
             (import ./hosts/ohnezahn/monitoring.nix monitoring)
             {
               server.enable = server;
+              home-manager.users.maxrn =
+                { pkgs, ... }:
+                {
+                  imports = [ hermes-agent.homeManagerModules.default ];
+                  # Upstream's pnpm dependency hash fails on aarch64-darwin.
+                  programs.hermes-agent.package = llm-agents.packages.${pkgs.stdenv.hostPlatform.system}.hermes-agent;
+                };
             }
           ];
           unstableUnfree = [
