@@ -59,7 +59,7 @@
               inherit system;
               config.allowUnfreePredicate = pkg: builtins.elem (nixpkgs.lib.getName pkg) unstableUnfree;
             };
-            opencode = llm-agents.packages.${system}.opencode;
+            llmAgents = llm-agents.packages.${system};
           };
 
           modules = [

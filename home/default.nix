@@ -2,7 +2,7 @@
   config,
   pkgs,
   pkgs-unstable,
-  opencode,
+  llmAgents,
   ...
 }:
 let
@@ -10,6 +10,12 @@ let
   link = config.lib.file.mkOutOfStoreSymlink;
   l = x: link homeManager + "/${x}";
   localPkgs = import ../pkgs { inherit pkgs; };
+  agentPackages = with llmAgents; [
+    codex
+    grok
+    opencode
+    pi
+  ];
 in
 {
   imports = [
@@ -26,6 +32,13 @@ in
   home.homeDirectory = "/Users/${config.home.username}";
 
   home.stateVersion = "25.05";
+
+  # Prefer the pinned CLIs over Homebrew and standalone installers.
+  programs.fish.shellInit = ''
+    fish_add_path --path --move --prepend ${
+      pkgs.lib.concatMapStringsSep " " (pkg: "${pkg}/bin") agentPackages
+    }
+  '';
 
   home.packages =
     let
@@ -64,9 +77,9 @@ in
       ];
     in
     stable
+    ++ agentPackages
     ++ [
       pkgs-unstable.bun
-      opencode
       localPkgs.secretive
       (pkgs.writeShellApplication {
         name = "tmux-sessionizer";
