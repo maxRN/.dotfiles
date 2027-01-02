@@ -138,7 +138,7 @@ Homebrew's open-source tailscaled stays the daemon in **both** profiles; nix dec
 | Agent | How | Notes |
 |---|---|---|
 | `org.nixos.grok-bot` | `/usr/bin/open -W -g -a "Grok Bot.app"` (`open(1)`: `-W` also waits on an already-running instance), `KeepAlive` | **Cost:** an always-on agent that can run commands here. In Grok Bot, keep local execution on per-command approval or "Never allow" unless needed |
-| `dev.maxrn.linkding-sync` | Adopted with the **same label and identical plist** (verified). The key comes from sops, symlinked at `~/.config/blinks-sync/api_key` | In **both** profiles, because it ran in laptop mode before. The first switch replaces the plaintext key file with the symlink (value verified identical) |
+| `dev.maxrn.linkding-sync` | Runs [sync_blinks.py](../modules/server/sync_blinks.py) hourly in both profiles. Nix supplies Python, PyYAML and Requests. | Reads Obsidian Clippings from iCloud and the sops-managed key from `~/.config/blinks-sync/api_key`. |
 | `org.nixos.server-watchdog` | root daemon, every 300 s | **Cost:** root job that toggles Wi-Fi and restarts tailscaled |
 
 Secrets use **sops-nix** (age recipient = `~/.config/sops/age/keys.txt` on ohnezahn), decrypted at activation and by a boot-time daemon into `/run/secrets`. `sops-install-secrets` is built from `pkgs-unstable` because the 25.11 Go is too old. **Cost:** the age key is protected at rest only by FileVault and is mode 0644 today (`chmod 600` it). Losing it makes `secrets/ohnezahn.yaml` unreadable, so keep an offline copy. Encrypted secrets now live in a public repo, which is the normal sops model as long as the age key never gets committed. (Contrast with `key.raw.txt`.)
@@ -182,7 +182,7 @@ Server mode disables Kanata and AeroSpace (`modules/server.nix`), so they need n
 | Grok Bot (`com.anysphere.sand`) | Files & Folders / FDA only if bots should touch local files; Accessibility / Screen Recording only on demand | Docs: the bot's computer is in the cloud; local access = commands and files |
 | tailscaled (`/opt/homebrew/…/tailscaled`, ad-hoc) | FDA, if Tailscale SSH sessions need protected paths | Attribution unverified (§1 #4); grant breaks on each brew upgrade |
 | sshd | Remote Login › "Allow full disk access for remote users" | Stable, Apple-signed |
-| linkding-sync (`uv`) | None; instead set **Obsidian Clippings → Keep Downloaded** | Fixes the `EDEADLK` skips |
+| linkding-sync (Python) | Set **Obsidian Clippings → Keep Downloaded** | Fixes the `EDEADLK` skips |
 
 **Remote fallback when a prompt appears:** Screen Sharing over Tailscale. On a Mac: `open vnc://ohnezahn.diplodocus-barley.ts.net`; on iPhone, any VNC client to the same name. It works at the login window too. If the lid-closed desktop is black (§1 #5), an HDMI dummy plug gives a framebuffer.
 

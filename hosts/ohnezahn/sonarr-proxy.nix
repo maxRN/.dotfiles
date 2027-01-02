@@ -35,18 +35,11 @@ in
         /usr/bin/install -m 0600 -o nobody -g nobody /dev/null ${log}
       fi
     '';
+    launchd.daemons.sonarr-proxy.command = "${pkgs.caddy}/bin/caddy run --config ${caddyfile} --adapter caddyfile";
     launchd.daemons.sonarr-proxy.serviceConfig = {
       Label = "dev.maxrn.sonarr-proxy";
       UserName = "nobody";
       EnvironmentVariables.HOME = state;
-      ProgramArguments = [
-        "${pkgs.caddy}/bin/caddy"
-        "run"
-        "--config"
-        "${caddyfile}"
-        "--adapter"
-        "caddyfile"
-      ];
       RunAtLoad = true;
       KeepAlive = true;
       ThrottleInterval = 10;

@@ -115,9 +115,9 @@ in
 {
   environment.systemPackages = [ manage ];
   tailscaleServices.services.paperless.port = port;
+  launchd.user.agents.paperless.command = toString start;
   launchd.user.agents.paperless.serviceConfig = {
     Label = "dev.maxrn.paperless";
-    ProgramArguments = [ "${start}" ];
     RunAtLoad = true;
     KeepAlive = true;
     ThrottleInterval = 30;
