@@ -112,6 +112,7 @@
           hostModule = ./hosts/shredder;
           homeModule = ./hosts/shredder/home-manager.nix;
           unstableUnfree = [
+            "acli"
             "ffmpeg-full"
             "claude-code"
             "1password-cli"

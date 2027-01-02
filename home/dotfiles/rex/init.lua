@@ -23,31 +23,25 @@ rex.bind("ctrl+a>k", "pane.focus.up")
 rex.bind("ctrl+a>h", "pane.focus.left")
 rex.bind("ctrl+a>l", "pane.focus.right")
 
+local home = os.getenv("HOME")
+local host = assert(rex.exec({ "/bin/hostname", "-s" })).stdout:match("^%S+")
+assert(host == "shredder" or host == "ohnezahn", "Unknown Rex host: " .. tostring(host))
+local projects = require(host)
+
 rex.action {
     name        = "sessionizerrex",
     title       = "Open Sessionizer",
     description = "Pick a project in a floating pane and switch to its session.",
     run         = function(ctx)
-        local items = {
-            {
-                id = "/Users/maxrn/work/zcontrol-mobile",
-                title = "zcontrol",
-                subtitle = "~/work/zcontrol-mobile",
-                icon = "folder"
-            },
-            {
-                id = "/Users/maxrn/work/zcontrol-data-platform/",
-                title = "data-platform",
-                subtitle = "~/work/zcontrol-data-platform/",
-                icon = "folder"
-            },
-            {
-                id = "/Users/maxrn/work/zcontrol-backoffice/",
-                title = "backoffice",
-                subtitle = "~/work/zcontrol-backoffice/",
+        local items = {}
+        for i, project in ipairs(projects) do
+            items[i] = {
+                id = home .. "/" .. project.path,
+                title = project.title,
+                subtitle = "~/" .. project.path,
                 icon = "folder"
             }
-        }
+        end
         local dir = rex.ui.pick {
             title = "Open project",
             placeholder = "Filter projects",
@@ -93,20 +87,10 @@ rex.action {
 rex.bind("ctrl+a>f", "sessionizerrex")
 
 require("maestro")
-
-require("jira_worktrees")
-
-require("deploy_data_platform")
-
 require("slim_iphone")
-
 require("android_device")
-
 require("program_resume")
 
-require("pr_review")
-
-local home = os.getenv("HOME")
 rex.plugin {
     name = "browser",
     command = {

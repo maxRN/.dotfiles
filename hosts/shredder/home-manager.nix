@@ -1,5 +1,9 @@
 {
+  config,
+  lib,
   pkgs,
+  pkgs-unstable,
+  llmAgents,
   ...
 }:
 {
@@ -7,6 +11,13 @@
     ../../home/default.nix
     ../../home/darwin.nix
   ];
+
+  home.file.".local/libexec/rex".source = pkgs.linkFarm "rex-tools" {
+    acli = lib.getExe pkgs-unstable.acli;
+    codex = lib.getExe llmAgents.codex;
+    direnv = lib.getExe config.programs.direnv.package;
+    gh = lib.getExe pkgs.gh;
+  };
 
   home.sessionVariables = {
     ANDROID_HOME = "$HOME/Library/Android/sdk";
