@@ -198,7 +198,7 @@ in
         };
       };
       launchd.user.agents.linkding-sync.command = lib.escapeShellArgs [
-        "/etc/profiles/per-user/${user}/bin/uv"
+        (lib.getExe pkgs.uv)
         "run"
         "--script"
         "${home}/code/linkding-sync/sync_blinks.py"
