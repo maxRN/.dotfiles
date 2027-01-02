@@ -18,6 +18,10 @@ let
   user = config.system.primaryUser;
   home = config.users.users.${user}.home;
   profileName = if cfg.enable then "server" else "laptop";
+  linkdingPython = pkgs.python3.withPackages (ps: [
+    ps.pyyaml
+    ps.requests
+  ]);
 
   # Only keys `pmset -g cap` lists on this machine. `autorestart` is missing
   # from cap on Mac15,12, so restart-after-power-loss can't be set via pmset.
@@ -198,17 +202,14 @@ in
         };
       };
       launchd.user.agents.linkding-sync.command = lib.escapeShellArgs [
-        (lib.getExe pkgs.uv)
-        "run"
-        "--script"
-        "${home}/code/linkding-sync/sync_blinks.py"
+        "${linkdingPython}/bin/python3"
+        "${./server/sync_blinks.py}"
       ];
       launchd.user.agents.linkding-sync.serviceConfig = {
         Label = "dev.maxrn.linkding-sync";
         EnvironmentVariables = {
           BLINKS_URL = "https://blinks-production-2f5e.up.railway.app";
           HOME = home;
-          PATH = "/etc/profiles/per-user/${user}/bin:/usr/bin:/bin";
         };
         StartInterval = 3600;
         RunAtLoad = false;
