@@ -197,14 +197,14 @@ in
           path = "${home}/.config/blinks-sync/api_key";
         };
       };
+      launchd.user.agents.linkding-sync.command = lib.escapeShellArgs [
+        "/etc/profiles/per-user/${user}/bin/uv"
+        "run"
+        "--script"
+        "${home}/code/linkding-sync/sync_blinks.py"
+      ];
       launchd.user.agents.linkding-sync.serviceConfig = {
         Label = "dev.maxrn.linkding-sync";
-        ProgramArguments = [
-          "/etc/profiles/per-user/${user}/bin/uv"
-          "run"
-          "--script"
-          "${home}/code/linkding-sync/sync_blinks.py"
-        ];
         EnvironmentVariables = {
           BLINKS_URL = "https://blinks-production-2f5e.up.railway.app";
           HOME = home;

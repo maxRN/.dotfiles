@@ -115,17 +115,21 @@ in
       /usr/bin/install -d -m 0700 -o ${user} -g ${user} ${state}
     '';
     environment.systemPackages = [ client ];
-    launchd.daemons.tailscale-services.serviceConfig = common // {
-      Label = label;
-      ProgramArguments = [ "${start}" ];
-      KeepAlive = true;
-      ThrottleInterval = 10;
+    launchd.daemons.tailscale-services = {
+      command = toString start;
+      serviceConfig = common // {
+        Label = label;
+        KeepAlive = true;
+        ThrottleInterval = 10;
+      };
     };
     # Endpoint updates must not restart the host or wait for an app to start.
-    launchd.daemons.tailscale-services-reconcile.serviceConfig = common // {
-      Label = "${label}-reconcile";
-      ProgramArguments = [ (lib.getExe reconcile) ];
-      StartInterval = 60;
+    launchd.daemons.tailscale-services-reconcile = {
+      command = lib.getExe reconcile;
+      serviceConfig = common // {
+        Label = "${label}-reconcile";
+        StartInterval = 60;
+      };
     };
   };
 }

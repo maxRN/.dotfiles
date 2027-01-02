@@ -30,9 +30,9 @@ let
       '';
     in
     lib.nameValuePair label {
+      command = toString start;
       serviceConfig = {
         Label = "dev.maxrn.${label}";
-        ProgramArguments = [ "${start}" ];
         KeepAlive = true;
         ThrottleInterval = 10;
         # First enrollment prints the approval link here.
