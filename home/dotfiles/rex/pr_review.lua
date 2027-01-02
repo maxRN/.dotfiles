@@ -31,7 +31,7 @@ rex.action {
         local root = checked({ "/usr/bin/git", "rev-parse", "--show-toplevel" }, { cwd = cwd, timeout = 3 }, "Not a Git repository")
         local branch = checked({ "/usr/bin/git", "branch", "--show-current" }, { cwd = root, timeout = 3 }, "Find current branch")
         if branch == "" then error("This checkout has no current branch (detached HEAD).", 0) end
-        local result, err = rex.exec({ "/opt/homebrew/bin/gh", "pr", "view", "--json", "number,url" }, { cwd = root, timeout = 7 })
+        local result, err = rex.exec({ home .. "/.local/libexec/rex/gh", "pr", "view", "--json", "number,url" }, { cwd = root, timeout = 7 })
         if not result then error("Look up GitHub PR: " .. err, 0) end
         if not result.ok then
             local detail = trim(result.stderr)
